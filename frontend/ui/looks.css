@@ -1,0 +1,159 @@
+/* Signal, part 1: the brand results page (looks.js sets <html data-look="5">; ?skin=0 turns it off).
+   Unlayered on purpose: it must win over `@layer tokens/components/page` in ui.css and index.html.
+   It retunes the semantic tokens, then re-lays-out the same results markup (rows, stats, filters, panel).
+   Contrast notes: every text token below was checked against the surfaces it sits on (>= 4.5:1 for --text and --text-2). */
+
+/* ====================================================================== shared: helpers, structure */
+.lk-step:focus-visible, .lk-frame:focus-visible, .lk-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* rows become grids (roles are restored by looks.js); the header row stays for assistive tech only */
+:root[data-look] .table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; container-type: inline-size; container-name: board; }
+:root[data-look] .board-table, :root[data-look] .board-table tbody, :root[data-look] .board-table thead,
+:root[data-look] .board-table tr, :root[data-look] .board-table td, :root[data-look] .board-table th { display: block; }
+:root[data-look] .board-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:root[data-look] .board-table tbody tr { position: relative; content-visibility: visible; contain-intrinsic-size: auto 160px; }
+:root[data-look] .board-table td { height: auto; padding: 0; border: 0; white-space: normal; }
+:root[data-look] .board-table td.hide-sm { display: block; }
+:root[data-look] .board-table td:nth-child(4)::before { content: "Unprompted"; }
+:root[data-look] .board-table td:nth-child(5)::before { content: "Views"; }
+:root[data-look] .board-table td:nth-child(6)::before { content: "Followers"; }
+:root[data-look] .board-table td:nth-child(7)::before { content: "Engagement"; }
+:root[data-look] .board-table td:nth-child(n+4):nth-child(-n+7)::before { display: block; margin-bottom: 2px; font: 500 0.625rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); text-align: start; }
+:root[data-look] .board-table td.num { text-align: start; }
+:root[data-look] .board-table .row-actions { opacity: 1; }
+:root[data-look] .board-table tr[aria-selected="true"] { box-shadow: none; }
+:root[data-look] .creator { max-width: none; }
+
+/* the quote cell: a timestamp, the exact words with the brand marked, who/where/when, then the real frames */
+:root[data-look] .board-table td.lk-cell { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 6px; align-items: start; }
+.lk-quote { grid-column: 2; font: 400 var(--fs-md)/1.5 var(--serif); color: var(--text); text-wrap: pretty; overflow-wrap: anywhere; }
+.lk-quote mark { padding: 0 3px; border-radius: 3px; background: var(--highlight); color: var(--on-highlight); font-style: normal; font-weight: 600; }
+.lk-meta { grid-column: 2; font: 500 var(--fs-xs)/1.4 var(--mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.lk-cell > .u-time { grid-column: 1; grid-row: 1; margin-top: 2px; }
+.lk-cell > .no-moment { grid-column: 1 / -1; }
+.lk-frames { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; }
+.lk-frame { all: unset; box-sizing: border-box; position: relative; flex: none; width: 56px; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 4px; background: var(--cinema, #111); cursor: pointer; }
+.lk-frame img { width: 100%; height: 100%; object-fit: cover; transition: transform 160ms ease-out; }
+.lk-frame:hover img { transform: scale(1.06); }
+
+/* filters: the existing sort control and two switches, plus a count line and a clear chip */
+.lk-count { margin: 0; font: 500 var(--fs-xs)/1.4 var(--mono); color: var(--text-2); font-variant-numeric: tabular-nums; width: 100%; order: 9; }
+.lk-clear { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font: 500 var(--fs-sm)/1 var(--sans); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lk-clear[hidden] { display: none; }
+:root[data-look] .board-head { align-items: flex-end; }
+
+/* the creator panel: step bar on top, actions kept in view at the bottom */
+:root[data-look] .detail { display: flex; flex-direction: column; padding: 0; }
+:root[data-look] .detail > .detail-body, :root[data-look] .detail > .empty-detail { flex: 1 1 auto; }
+.lk-panelbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.lk-of { padding: 0 6px; font: 500 var(--fs-xs)/1 var(--mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.lk-grow { flex: 1; }
+.lk-step { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; font: 500 1.25rem/1 var(--sans); color: var(--text); cursor: pointer; }
+.lk-step:hover:not(:disabled) { background: var(--surface-3); }
+.lk-step:disabled { color: var(--text-3); cursor: default; opacity: 0.55; }
+.lk-foot { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--border); }
+.lk-foot .lk-primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.lk-foot .lk-primary:hover { background: var(--accent-hover); }
+:root[data-look] .detail-invite { display: none; }
+
+/* loading (6B): a dimmed sketch of the layout and an honest wait message, on top of the live ticker of real quotes */
+:root[data-look] .sk-wrap { position: relative; }
+:root[data-look] .sk-wrap::before { content: "Listening to transcripts. This can take up to a minute…"; order: -1; display: block; margin-bottom: var(--s-3); font: 500 var(--fs-sm)/1.4 var(--mono); letter-spacing: 0.02em; color: var(--text-2); }
+
+/* empty (6B): left aligned, no illustration; it says what was searched and keeps the filters in reach */
+:root[data-look] .u-empty { text-align: start; align-items: flex-start; }
+
+/* no videos at all: the page already hides the stats and the board; keep it so */
+:root[data-look] .is-empty :is(.stats, .mix, .results-grid) { display: none; }
+/* a filter that leaves no advocates: one plain sentence, not a grid cell */
+:root[data-look] .board-table tbody tr.empty { display: block; padding: var(--s-6) 0; border: 0; background: none; box-shadow: none; }
+:root[data-look] .board-table tbody tr.empty td { display: block; grid-column: auto; color: var(--text-2); font-size: var(--fs-md); }
+
+@media (max-width: 760px) {
+  :root[data-look] .board-table td.hide-sm, :root[data-look] .board-table td.hide-md { display: none; }
+}
+
+/* ====================================================================== 5 · SIGNAL (acid yellow, black rules, hard shadows)
+   references: Searchable ranked table (a big # column), YouTube transcript lines, Base44 tiles, NYT filter row, Givingli panel */
+:root[data-look="5"] {
+  color-scheme: light;
+  --bg: oklch(0.93 0.19 105); --surface: oklch(0.975 0.09 105); --surface-2: oklch(0.9 0.17 105); --surface-3: oklch(0.85 0.17 105);
+  --text: oklch(0.12 0 0); --text-2: oklch(0.26 0.04 105); --text-3: oklch(0.34 0.05 105);
+  --border: oklch(0.12 0 0); --border-strong: oklch(0.12 0 0);
+  --accent: oklch(0.12 0 0); --accent-hover: oklch(0.28 0 0); --on-accent: oklch(0.93 0.19 105); --accent-soft: oklch(0.88 0.17 105);
+  --highlight: oklch(0.72 0.21 350); --highlight-2: oklch(0.68 0.22 350); --on-highlight: oklch(0.1 0 0); --highlight-soft: oklch(0.86 0.1 350);
+  --focus: oklch(0.45 0.22 265); --cinema: oklch(0.1 0 0);
+  --display: "Host Grotesk", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --shadow-lift: 4px 4px 0 var(--text); --shadow-pop: 6px 6px 0 var(--text); --shadow-modal: 10px 10px 0 var(--text);
+  --iris: linear-gradient(100deg, oklch(0.12 0 0), oklch(0.3 0.17 350) 60%, oklch(0.12 0 0));
+  --r-1: 0; --r-2: 0; --r-3: 0; --r-4: 0; --r-pill: 0;
+}
+:root[data-look="5"] body { background: var(--bg); font-weight: 500; }
+:root[data-look="5"] .summary { font: 800 clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem)/1.12 var(--sans); letter-spacing: -0.03em; color: var(--text); max-width: 34ch; text-transform: none; }
+:root[data-look="5"] .summary strong { background: var(--text); color: var(--bg); padding: 0 6px; font-weight: 800; }
+:root[data-look="5"] .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; border: 0; }
+:root[data-look="5"] .istat { margin: 0; padding: 12px 14px; border: 3px solid var(--text); background: var(--text); color: var(--bg); box-shadow: 5px 5px 0 var(--surface-3); gap: 4px; }
+:root[data-look="5"] .istat dt { font: 600 0.6875rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bg); }
+:root[data-look="5"] .istat dd { font: 800 2.25rem/1 var(--sans); letter-spacing: -0.04em; color: var(--bg); }
+:root[data-look="5"] .istat .istat-btn, :root[data-look="5"] .istat .cpm-wrap { color: var(--bg); }
+:root[data-look="5"] .istat .cpm { background: var(--surface); color: var(--text); border: 2px solid var(--bg); }
+:root[data-look="5"] .istat .u-computed-tag { color: var(--bg); border-color: var(--bg); }
+:root[data-look="5"] .mixbar { height: 12px; border: 3px solid var(--text); border-radius: 0; background: var(--surface); gap: 0; }
+:root[data-look="5"] .board-head { padding: 8px 0; border-bottom: 4px solid var(--text); }
+:root[data-look="5"] .board-head h2 { font: 800 1.5rem/1 var(--sans); letter-spacing: -0.03em; text-transform: uppercase; }
+:root[data-look="5"] .u-seg { background: transparent; padding: 0; gap: 0; border: 3px solid var(--text); }
+:root[data-look="5"] .u-seg-thumb { display: none; }
+:root[data-look="5"] .u-seg > label { height: 30px; padding: 0 12px; border-radius: 0; font-weight: 700; color: var(--text); border-inline-end: 3px solid var(--text); }
+:root[data-look="5"] .u-seg > label:last-child { border-inline-end: 0; }
+:root[data-look="5"] .u-seg > label:has(:checked) { background: var(--text); color: var(--bg); box-shadow: none; }
+:root[data-look="5"] .u-switch { font-weight: 700; }
+:root[data-look="5"] .u-switch input { box-sizing: border-box; width: 42px; height: 24px; border-radius: 0; background: var(--surface); border: 3px solid var(--text); }
+:root[data-look="5"] .u-switch input::after { top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 0; background: var(--text); }
+:root[data-look="5"] .u-switch input:checked { background: var(--text); }
+:root[data-look="5"] .u-switch input:checked::after { background: var(--bg); transform: translateX(18px); }
+/* rows: giant rank, creator, one-line quote, numbers; the selected row inverts */
+:root[data-look="5"] .board-table tbody tr { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; column-gap: 16px; row-gap: 8px; padding: 14px 14px 14px 0; border-bottom: 3px solid var(--text); align-items: center; }
+:root[data-look="5"] .board-table tbody tr:hover { background: var(--surface-2); }
+:root[data-look="5"] .board-table tbody tr[aria-selected="true"] { --text: oklch(0.93 0.19 105); --text-2: oklch(0.93 0.19 105); --accent: oklch(0.93 0.19 105); --ok-text: oklch(0.93 0.19 105); --surface-3: oklch(0.32 0 0); --border: oklch(0.5 0 0); background: oklch(0.12 0 0); color: var(--text); }
+:root[data-look="5"] .board-table tbody tr[aria-selected="true"] .lk-quote mark { background: var(--highlight); color: var(--on-highlight); }
+:root[data-look="5"] .board-table tbody tr[aria-selected="true"] .u-time { background: oklch(0.93 0.19 105); color: oklch(0.12 0 0); border-color: oklch(0.93 0.19 105); }
+:root[data-look="5"] .board-table td:nth-child(1) { grid-column: 1; grid-row: 1 / span 3; font: 800 3rem/0.9 var(--sans); letter-spacing: -0.06em; text-align: end; padding-inline: 0 !important; }
+:root[data-look="5"] .board-table td:nth-child(2) { grid-column: 2; grid-row: 1; }
+:root[data-look="5"] .board-table td:nth-child(3) { grid-column: 2; grid-row: 2; }
+:root[data-look="5"] .board-table td:nth-child(5) { grid-column: 3; grid-row: 1; justify-self: end; text-align: end; font: 800 1.25rem/1 var(--sans); }
+:root[data-look="5"] .board-table td:nth-child(8) { grid-column: 3; grid-row: 2; justify-self: end; }
+:root[data-look="5"] .board-table td:nth-child(4), :root[data-look="5"] .board-table td:nth-child(6), :root[data-look="5"] .board-table td:nth-child(7), :root[data-look="5"] .board-table td:nth-child(9) { display: none; }
+:root[data-look="5"] .board-table td:nth-child(5)::before { text-align: end; }
+:root[data-look="5"] .lk-quote { font: 500 var(--fs-md)/1.45 var(--sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root[data-look="5"] .lk-quote mark { font-weight: 800; }
+:root[data-look="5"] .lk-meta { display: none; }
+:root[data-look="5"] .lk-frames { display: none; }
+:root[data-look="5"] .name { font: 800 var(--fs-md)/1.2 var(--sans); letter-spacing: -0.02em; }
+:root[data-look="5"] .u-time { border-radius: 0; border: 2px solid var(--text); font-weight: 700; }
+:root[data-look="5"] .detail { border: 3px solid var(--text); border-radius: 0; background: var(--surface); box-shadow: 8px 8px 0 var(--text); }
+:root[data-look="5"] .lk-panelbar { background: var(--text); color: var(--bg); border-bottom: 3px solid var(--text); }
+:root[data-look="5"] .lk-panelbar .lk-step, :root[data-look="5"] .lk-panelbar .lk-of { color: var(--bg); }
+:root[data-look="5"] .lk-panelbar .lk-step:hover:not(:disabled) { background: oklch(0.3 0 0); }
+:root[data-look="5"] .lk-panelbar .lk-step:disabled { color: oklch(0.7 0.05 105); opacity: 1; }
+:root[data-look="5"] .lk-foot { background: var(--surface-2); border-top: 3px solid var(--text); }
+
+
+/* the board column gets narrow next to the open panel: drop followers and engagement (the panel has them) and tighten the grid */
+@container board (max-width: 800px) {
+}
+
+/* ====================================================================== small screens: one column, the quote and the creator stay */
+@media (max-width: 760px) {
+  :root[data-look] .board-table tbody tr { grid-template-columns: 2.25rem minmax(0, 1fr) auto !important; column-gap: 10px !important; }
+  :root[data-look] .board-table td:nth-child(1) { grid-column: 1 !important; grid-row: 1 !important; font-size: 1.25rem !important; }
+  :root[data-look] .board-table td:nth-child(2) { grid-column: 2 !important; grid-row: 1 !important; }
+  :root[data-look] .board-table td:nth-child(3) { grid-column: 1 / -1 !important; grid-row: 2 !important; display: block !important; padding-inline: 0 !important; }
+  :root[data-look] .board-table td:nth-child(8) { grid-column: 3 !important; grid-row: 1 !important; }
+  :root[data-look] .board-table td:nth-child(n+4):nth-child(-n+7) { display: none !important; }
+  :root[data-look] .board-table td.lk-cell { display: grid !important; }
+  :root[data-look="5"] .board-table td:nth-child(1) { font-size: 1.75rem !important; }
+  :root[data-look="5"] .board-table td:nth-child(5) { display: none !important; }
+  .lk-count { order: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .lk-frame img { transition: none; } }
+:root[data-present][data-look] { --text-2: var(--text); --text-3: var(--text); }

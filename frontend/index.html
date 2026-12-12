@@ -672,6 +672,10 @@
   }
 }
 </style>
+<!-- Signal look (frontend/ui/looks*.css, looks.js): remove these three lines to turn it off -->
+<link rel="stylesheet" href="/ui/looks.css?v=7">
+<link rel="stylesheet" href="/ui/looks-stage.css?v=10">
+<script src="/ui/looks.js?v=8"></script>
 </head>
 <body class="is-landing">
 <header class="app-topbar" aria-label="Brand dashboard navigation">
@@ -1670,8 +1674,8 @@
     $('#stats').replaceChildren(
       stat('Advocates', num('advocates', creators.length), focusBoard, 'Go to the shortlist'),
       stat('Untapped', num('untapped', untapped), () => { setUntapped(true); focusBoard(); }, 'Show only advocates with no disclosed sponsored post'),
-      reachable ? stat('Contact ready', num('reachable', reachable), () => { setContact(true); focusBoard(); }, 'Show only advocates with a public email') : null,
-      seen ? stat('Seen, not said', num('seen', seen), null, 'Videos that show the product with no spoken or written mention') : null,
+      reachable ? stat('Contact ready', num('reachable', reachable), () => { setContact(true); focusBoard(); }, 'Show only advocates with a public email') : '',
+      seen ? stat('Seen, not said', num('seen', seen), null, 'Videos that show the product with no spoken or written mention') : '',
       stat('Organic views', num('organic', organicViews, 'compact'), () => { setSort('views'); focusBoard(); }, 'Sort the shortlist by views on unprompted mentions'),
       h('div', { class: 'istat computed' }, h('dt', {}, 'Earned media value', h('span', { class: 'u-computed-tag' }, 'Estimate')),
         h('dd', {}, emv, h('span', { class: 'cpm-wrap' }, 'at $', cpm, ' CPM'))));
@@ -2690,7 +2694,7 @@
     pauseBtn.textContent = paused ? 'Play animation' : 'Pause animation';
   }
   function maybeLoad3d() {
-    if (drum || drumLoading || !pageLoaded || !onLanding() || !drumMq.matches || isReduced()) return;
+    if (drum || drumLoading || !pageLoaded || !onLanding() || !drumMq.matches || isReduced() || document.documentElement.dataset.look) return;
     drumLoading = true;
     import('/hero3d.js')
       .then((m) => m.start($('.hero-3d'), { brandInput: brandEl, receipt: $('.hero-receipt'), reduced: isReduced, paused: drumPaused() }))
