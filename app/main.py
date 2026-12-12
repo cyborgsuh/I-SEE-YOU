@@ -75,6 +75,7 @@ def serve(raw, client):
 @app.on_event("startup")
 def startup():
     server.init_db()
+    server.leaderboard.seed()
     server.digest.scheduler()
 
 

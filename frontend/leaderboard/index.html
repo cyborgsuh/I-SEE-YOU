@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top creators leaderboard · Unprompted</title>
+<meta name="description" content="Creators who say or show a brand on camera, ranked by advocate score. Real videos, pulled once from Oriane.">
+<link rel="stylesheet" href="/ui/ui.css?v=10">
+<script src="/ui/ui.js?v=8"></script>
+<script src="/ui/motion.js?v=2" defer></script>
+<style>
+@layer page {
+  .u-bar { gap: var(--s-3); }
+  @media (max-width: 600px) { .u-bar { padding-inline: var(--s-4); } }
+  .page { width: min(1080px, 100% - 32px); margin-inline: auto; padding-block: var(--s-6) var(--s-8); display: grid; gap: var(--s-5); }
+  .page > * { min-width: 0; }
+  .head { display: grid; gap: var(--s-2); }
+  .head h1 { font-size: var(--fs-2xl); letter-spacing: -0.02em; }
+  .head p { color: var(--text-2); max-width: 68ch; }
+  .u-tabs { overflow-x: auto; max-width: 100%; }
+  .u-tabs [role="tab"] { white-space: nowrap; }
+  .about { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+  .about h2 { font-size: var(--fs-lg); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+  .about h2 small { font-size: var(--fs-sm); font-weight: 400; color: var(--text-2); }
+  .about p { color: var(--text-2); font-size: var(--fs-sm); }
+  .board { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+  .row { display: grid; grid-template-columns: 28px 52px minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s-3) var(--s-4); align-items: start; }
+  .rank { font: 600 var(--fs-lg)/52px var(--sans); color: var(--text-2); font-variant-numeric: tabular-nums; text-align: center; }
+  .who { display: grid; gap: var(--s-2); min-width: 0; }
+  .name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); }
+  .name a { font-weight: 600; font-size: var(--fs-md); color: var(--text); text-decoration: none; }
+  .name a:hover { text-decoration: underline; }
+  .name .plat, .facts, .for { color: var(--text-2); font-size: var(--fs-sm); }
+  .pfp { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); font-variant-numeric: tabular-nums; }
+  .facts b { color: var(--text); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .u-kind-seen { background: var(--highlight); color: var(--on-highlight); }
+  .u-kind-onscreen { background: var(--tagged-soft); color: var(--tagged-text); }
+  .row .u-receipt { min-width: 0; }
+  @media (max-width: 820px) {
+    .row { grid-template-columns: 28px 52px minmax(0, 1fr); }
+    .row .u-receipt { grid-column: 1 / -1; }
+  }
+  footer { font: 400 var(--fs-xs)/1.5 var(--mono); color: var(--text-2); }
+  footer a { color: inherit; }
+}
+</style>
+</head>
+<body class="u-stage">
+<header class="u-bar">
+  <a class="u-logo" href="/">Un<mark>prompted</mark><small>Leaderboard</small></a>
+  <span class="grow"></span>
+  <span data-u-theme-toggle></span>
+</header>
+<main class="page">
+  <section class="head">
+    <span class="u-eyebrow">Leaderboard</span>
+    <h1>Top creators, by brand</h1>
+    <p>Creators who say or show these brands on camera, ranked by advocate score: the same search, mention kinds and score as a search in the app. Every row links to the video it comes from.</p>
+    <p class="u-stamp" id="pulled"></p>
+  </section>
+  <div class="u-tabs" role="tablist" aria-label="Brand" id="tabs" hidden></div>
+  <section class="about" id="about" aria-live="polite"></section>
+  <ol class="board" id="board" aria-busy="true"><li class="u-muted">Loading the leaderboard…</li></ol>
+  <footer>Search and transcripts by <a href="https://oriane.xyz" target="_blank" rel="noopener">Oriane</a> · Unprompted is a community tool built on Oriane's API</footer>
+</main>
+<script>
+  const { h } = U;
+  const $ = (s) => document.querySelector(s);
+  const PLATFORM = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube' };
+  // Mention kinds, in the app's words: [key, singular label, chip class, what it means]
+  const KINDS = [
+    ['spoken', 'said on camera', 'u-kind-spoken', 'Says the brand out loud; the caption does not name it'],
+    ['tagged', 'tagged', 'u-kind-tagged', 'Names the brand in the caption, a hashtag or an @mention'],
+    ['seen', 'seen, not said', 'u-kind-seen', 'Shows the product on camera without saying or writing the name'],
+    ['onscreen', 'on screen', 'u-kind-onscreen', 'The brand name appears as text in the frame'],
+    ['sponsored', 'disclosed ad', 'u-kind-sponsored', 'A disclosed partnership: not counted in the score'],
+  ];
+  const RECEIPT_LABEL = { spoken: 'Said on camera', tagged: 'Tagged', seen: 'Seen, not said', onscreen: 'On screen' };
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function love(c) {
+    if (c.love == null) return h('span', { title: 'Oriane has too few comments on these videos to read the mood' }, 'Audience love: too few comments');
+    const mood = c.love >= 0.25 ? 'positive' : c.love <= -0.25 ? 'negative' : 'mixed';
+    return h('span', { title: 'Sentiment of the comments on this creator\'s unpaid mentions, from -1 to +1' },
+      'Audience love ', h('b', {}, `${c.love > 0 ? '+' : ''}${c.love.toFixed(2)}`), ` (${mood} comments)`);
+  }
+  function why(c) {
+    const s = c.score;
+    return () => U.why({ title: `Why ${s.total}`, parts: [
+      { label: 'Loyalty', value: s.loyalty, max: 40, detail: `${c.mentions - c.kinds.sponsored} unpaid videos` },
+      { label: 'Reach', value: s.reach, max: 30, detail: `${U.fmt(c.views, 'compact')} views` },
+      { label: 'Engagement', value: s.engagement, max: 20 },
+      { label: 'Said on camera', value: s.spoken, max: 10 },
+    ], note: s.love ? `Audience love ${s.love > 0 ? 'adds' : 'takes'} ${Math.abs(s.love)}.` : null });
+  }
+  function row(c, i, showBrand) {
+    const r = c.receipt;
+    const pfp = c.pfp ? h('img', { class: 'pfp', src: c.pfp, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (e) => e.target.remove() }) : null;
+    const receipt = r ? U.receipt({ quote: r.quote || {}, caption: r.quote ? null : r.caption, frame: r.frame, url: r.url, views: r.views,
+      publishedAt: r.publishedAt, kind: r.kind, label: RECEIPT_LABEL[r.kind] }, { size: 'sm',
+      actions: [h('a', { class: 'u-btn u-btn-sm', href: r.url, target: '_blank', rel: 'noopener' }, `Watch on ${PLATFORM[c.platform] || c.platform} ↗`)] }) : null;
+    return h('li', { class: 'u-card u-card-pad row' },
+      h('span', { class: 'rank', 'aria-label': `Rank ${i + 1}` }, String(i + 1)),
+      U.scoreRing(c.score.total, { size: 52, why: why(c) }),
+      h('div', { class: 'who' },
+        h('div', { class: 'name' }, pfp, h('a', { href: c.profileUrl, target: '_blank', rel: 'noopener' }, h('bdi', {}, '@' + c.handle)),
+          h('span', { class: 'plat' }, PLATFORM[c.platform] || c.platform),
+          c.hasEmail ? h('span', { class: 'u-pill u-pill-ok', title: 'This creator lists a public email: open the full search to see it' }, 'Contact-ready') : null),
+        showBrand ? h('div', { class: 'for' }, 'for ', h('b', {}, h('bdi', {}, c.brand))) : null,
+        h('div', { class: 'facts' },
+          c.followers != null ? h('span', {}, h('b', {}, U.fmt(c.followers, 'compact')), ' followers') : h('span', {}, 'followers unavailable'),
+          h('span', {}, h('b', {}, U.fmt(c.views, 'compact')), ' views on unpaid mentions'),
+          h('span', {}, h('b', {}, String(c.mentions)), c.mentions === 1 ? ' mention' : ' mentions'),
+          c.location ? h('span', {}, c.location) : null),
+        h('div', { class: 'chips' }, ...KINDS.filter(([k]) => c.kinds[k]).map(([k, label, cls, tip]) =>
+          h('span', { class: `u-kind ${cls}`, title: tip }, `${c.kinds[k]} ${label}`))),
+        h('div', { class: 'facts' }, love(c))),
+      receipt);
+  }
+  function show(data, slug) {
+    const b = data.brands.find((x) => x.slug === slug);
+    const rows = b ? b.creators : data.overall;
+    $('#about').replaceChildren(...(b ? [
+      h('div', {}, h('h2', {}, h('bdi', {}, b.brand), b.note ? h('small', {}, b.note) : null),
+        h('p', {}, `${b.advocates} creators with unpaid mentions in the ${b.analyzed} videos pulled (Oriane matched ${U.fmt(b.totalCount, 'compact')} in total). Top ${rows.length} shown.`)),
+      h('a', { class: 'u-btn u-btn-primary', href: `/brands/#search=${b.searchId}` }, 'Open full search →'),
+    ] : [
+      h('div', {}, h('h2', {}, 'All brands'),
+        h('p', {}, `The ${rows.length} highest advocate scores across ${data.brands.length} brands, among creators who said or wrote the brand. Pick a brand to open its full search.`)),
+    ]));
+    const board = $('#board');
+    board.removeAttribute('aria-busy');
+    board.replaceChildren(...(rows.length ? rows.map((c, i) => row(c, i, !b)) : [h('li', { class: 'u-empty' }, 'No creators with unpaid mentions in this pull.')]));
+    history.replaceState(null, '', b ? `#${slug}` : location.pathname);
+  }
+  (async () => {
+    try {
+      const res = await fetch('/api/leaderboard');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      if (!data.brands.length) throw new Error('The leaderboard has no data yet.');
+      $('#pulled').textContent = `Data pulled ${U.date(data.pulledAt)} via Oriane`;
+      const tabs = $('#tabs');
+      const start = data.brands.some((b) => b.slug === location.hash.slice(1)) ? location.hash.slice(1) : '';
+      tabs.replaceChildren(...[{ slug: '', brand: 'Overall' }, ...data.brands].map((b) =>
+        h('button', { role: 'tab', type: 'button', 'aria-selected': String(b.slug === start), 'data-slug': b.slug }, b.brand)));
+      tabs.hidden = false;
+      U.tabs(tabs, (tab) => show(data, tab.dataset.slug));
+    } catch (err) {
+      $('#board').removeAttribute('aria-busy');
+      $('#board').replaceChildren(h('li', { class: 'u-empty' }, err.message, ' ', h('a', { href: '/' }, 'Search a brand instead'), '.'));
+    }
+  })();
+</script>
+</body>
+</html>

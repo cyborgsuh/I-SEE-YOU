@@ -210,7 +210,7 @@ def item_html(v, token):
            % (esc(collab_url(token, v["id"])), FONT)) if kind in LICENSABLE else ""
     return TEMPLATES["item"].substitute(
         license=lic, profile=esc(profile_url(v["platform"], v["handle"])), handle=esc(v["handle"]),
-        platform="TikTok" if v["platform"] == "tiktok" else "Instagram", views=fmt(v["views"]),
+        platform={"tiktok": "TikTok", "youtube": "YouTube"}.get(v["platform"], "Instagram"), views=fmt(v["views"]),
         color=KIND_COLOR.get(kind, "#6b7a73"), label=esc(KIND_LABEL.get(kind, kind)),
         quote=quote_html(q, v.get("caption") or ""), url=esc(v["url"]),
         at=" at %d:%02d" % divmod(int(q["start"]), 60) if q and q.get("start") is not None else "")
@@ -405,6 +405,21 @@ def notify_license(d, video, req, after):
     return send(to, subject, body)
 
 
+def snapshot_sample():
+    """The sample before any weekly run exists: the email a watch would have sent, rendered from the leaderboard
+    snapshot's real videos (leaderboard.py). Invite buttons open a blank proposal, the footer links go to search."""
+    import leaderboard
+    picked = leaderboard.sample_digest()
+    if not picked:
+        raise ApiError(404, "No sample digest yet.")
+    d, sid, videos, since, pulled_at = picked
+    _, body = render(d, sid, videos, since)
+    blank = esc("%s/collab/new?brand=%s" % (app_url(), urlquote(d["brand"], safe="")))
+    body = re.sub(r'href="[^"]*/collab/new/sample[^"]*"', 'href="%s"' % blank, body)
+    body = re.sub(r'href="[^"]*/digest/sample[^"]*"', 'href="%s"' % esc("%s/brands/" % app_url()), body)
+    return {"brand": d["brand"], "newCount": len(videos), "createdAt": pulled_at, "html": body}
+
+
 def sample():
     with connect() as db:
         run = db.execute(
@@ -412,7 +427,7 @@ def sample():
             " FROM digest_runs r JOIN digests d ON d.id = r.digest_id"
             " WHERE r.html IS NOT NULL ORDER BY r.id DESC LIMIT 1").fetchone()
     if not run:
-        raise ApiError(404, "No sample digest yet.")
+        return snapshot_sample()
     brand_url = esc("%s/brands/" % app_url())
     collab_url = esc("%s/collab/new?brand=%s" % (app_url(), urlquote(run["brand"], safe="")))
     sample_html = re.sub(
