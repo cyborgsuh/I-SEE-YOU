@@ -264,12 +264,25 @@
     try {
       const saved = await (await fetch('/api/searches')).json();
       if (!Array.isArray(saved) || !saved.length) return;
-      const d = await (await fetch(`/api/searches/${saved[0].id}`)).json();
-      videos = (d.videos || []).filter((v) => v.thumb && ((v.quote && v.quote.text) || v.caption) && !['sponsored', 'owned', 'unverified'].includes(v.kind))
-        .sort((a, b) => (b.quote ? 1 : 0) - (a.quote ? 1 : 0) || Number(b.views || 0) - Number(a.views || 0));
-      const handles = new Set();
-      videos = videos.filter((v) => !handles.has(v.handle) && handles.add(v.handle));
-      videos.brand = d.search && d.search.brand;
+      // One card per saved brand where possible, and a different kind of mention on each.
+      const pools = (await Promise.all(saved.slice(0, 5).map(async (s) => {
+        const d = await (await fetch(`/api/searches/${s.id}`)).json();
+        const brand = d.search && d.search.brand;
+        return (d.videos || []).filter((v) => v.thumb && ((v.quote && v.quote.text) || v.caption) && !['sponsored', 'owned', 'unverified'].includes(v.kind))
+          .sort((x, y) => (y.quote ? 1 : 0) - (x.quote ? 1 : 0) || Number(y.views || 0) - Number(x.views || 0))
+          .map((v) => ({ ...v, brand }));
+      }))).filter((p) => p.length);
+      const handles = new Set(), kinds = new Set();
+      for (let i = 0; videos.length < 5 && pools.some((p) => p.length); i++) {
+        const pool = pools[i % pools.length];
+        const fresh = (v) => !handles.has(v.handle);
+        const at = Math.max(0, [(v) => fresh(v) && !kinds.has(v.kind), (v) => fresh(v) && !kinds.has(v.brand + v.kind), fresh]
+          .map((ok) => pool.findIndex(ok)).find((n) => n >= 0) ?? 0);
+        const [v] = pool.splice(at, 1);
+        if (!v || handles.has(v.handle)) continue;
+        handles.add(v.handle); kinds.add(v.kind); kinds.add(v.brand + v.kind);
+        videos.push(v);
+      }
     } catch { return; }
     imgs().forEach((img, i) => {
       const v = videos[i];
@@ -281,7 +294,7 @@
         const hit = q.hit, a = hit ? Math.max(0, hit[0] - 48) : 0, z = hit ? Math.min(q.text.length, hit[1] + 48) : Math.min(q.text.length, 110);
         const words = hit ? [(a ? '…' : '') + q.text.slice(a, hit[0]), el('mark', {}, q.text.slice(hit[0], hit[1])), q.text.slice(hit[1], z) + (z < q.text.length ? '…' : '')]
           : [q.text.slice(0, z) + (z < q.text.length ? '…' : '')];
-        const node = el('aside', { class: 'wow-back', 'aria-hidden': 'true' }, el('b', {}, `${videos.brand ? videos.brand + ' · ' : ''}${STAMP[v.kind] || 'Match'}`),
+        const node = el('aside', { class: 'wow-back', 'aria-hidden': 'true' }, el('b', {}, `${v.brand ? v.brand + ' · ' : ''}${STAMP[v.kind] || 'Match'}`),
           el('q', { dir: 'auto' }, ...words), el('span', {}, `@${v.handle}${Number(v.views) ? ` · ${compact(v.views)} views` : ''}`));
         mosaic.append(node);
         cards.set(img, { node, url: v.url, rect: null });

@@ -407,7 +407,7 @@ PAGE = """<!doctype html>
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <script src="/ui/ui.js?v=9"></script>
 <link rel="stylesheet" href="/ui/wow.css?v=1">
-<script src="/ui/wow.js?v=1"></script>
+<script src="/ui/wow.js?v=2"></script>
 <style>
   body { margin: 0; background: var(--bg, #fff); color: var(--text, #151515); font: 400 1rem/1.55 var(--sans, system-ui, sans-serif); }
   main { max-width: 860px; margin: 0 auto; padding: 48px 24px 96px; }
