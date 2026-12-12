@@ -285,9 +285,8 @@ def test_http_routes(base, monkeypatch, mail):
     assert call(base, "GET", "/api/admin/handles")[0] == 401 and call(base, "GET", "/api/admin/handles", headers=op)[0] == 200
     row = next(r for r in call(base, "GET", "/api/admin/licenses", headers=op)[1]["requests"] if r["offerUrl"].endswith(token))
     assert row["respondedVia"] == "app" and row["claimed"] is False and row["status"] == "accepted"
-    for page, marker in (("/offer/" + token, b"Offer for your video"), ("/creators/licenses", b"License offers")):
-        status, html = call(base, "GET", page)
-        assert status == 200 and marker in html
+    status, html = call(base, "GET", "/offer/" + token)
+    assert status == 200 and b"Offer for your video" in html
 
 
 def test_weekly_summary_only_when_there_is_something_to_read(base, monkeypatch, mail):

@@ -97,44 +97,18 @@ def test_design_system_is_served(base):
         assert status == 200 and marker in body
 
 
-def test_tour_routes_serve_html(base):
-    for path in ("/tour", "/tour/"):
-        status, body = call(base, "GET", path)
-        assert status == 200 and body.startswith(b"<!doctype html>")
-        assert b"Creators mention brands every day." in body
+def test_retired_pages_land_on_brand_search(base):
+    _, home = call(base, "GET", "/")
+    for path in ("/dashboard", "/dashboard/index.html", "/tour", "/tour/", "/creators/", "/creators/roster", "/creators/licenses",
+                 "/creators/r/maya.eats", "/collabs", "/collabs/", "/discover", "/discover/", "/verify"):
+        assert call(base, "GET", path) == (200, home), path
 
 
-def test_collabs_signed_out_entry_has_direct_signin_and_tour(base):
-    status, body = call(base, "GET", "/collabs")
-    assert status == 200
-    for text in (
-        b"Collabs: paid work, agreed in one place.",
-        b"Brands invite you to make new content, or you pitch them with your receipts. Accept, counter or decline here.",
-        b"Sign in as a creator", b"Sign in as a brand",
-        b"New here? ", b"Take the 60-second tour",
-        b"/creators/?signin=1", b"/brands/?signin=1", b"/tour",
-    ):
-        assert text in body
-
-
-def test_discover_signed_out_entry_has_direct_signin(base):
-    status, body = call(base, "GET", "/discover")
-    assert status == 200
-    for text in (
-        b"Discover future collabs",
-        b"Browse verified creators and brands open to new paid work.",
-        b"Sign in to browse brands open to collabs or verified creators who can receive an invite.",
-        b"Sign in as a creator", b"Sign in as a brand",
-        b"/creators/?signin=1", b"/brands/?signin=1",
-    ):
-        assert text in body
-
-
-def test_verify_page_routes(base):
-    for path in ("/verify", "/verify/"):
-        status, body = call(base, "GET", path)
-        assert status == 200 and b"Verify your channel." in body
-        assert b"Brands can only invite verified creators they find to collabs." in body
+def test_kept_pages_do_not_link_to_retired_pages(base):
+    for path in ("/digest/sample", "/offer/demo", "/license/demo/token", "/collab/new", "/demo/credits", "/this-page-does-not-exist",
+                 "/ui/ui.js"):
+        _, body = call(base, "GET", path)
+        assert not re.search(rb"""['"`]/(?:dashboard|tour|creators|collabs|discover|verify)\b""", body), path
 
 
 def test_top_bar_pages_have_synchronous_ui_and_theme_toggle(base):
@@ -157,25 +131,9 @@ def test_top_bar_pages_have_synchronous_ui_and_theme_toggle(base):
         assert script and not re.search(r"\b(?:async|defer|type\s*=\s*[\"']module)", script.group(), re.IGNORECASE), path
 
 
-def test_dashboard_found_links_use_verify(base):
-    status, body = call(base, "GET", "/dashboard")
-    assert status == 200
-    assert b"`/verify?claim=${item.platform}:${encodeURIComponent(item.handle)}`" in body
-    assert b"Learn how creators are discovered" in body
-    assert b"Claim your handle" not in body
-
-
-def test_dashboard_product_links_escape_signed_in_home_redirects(base):
-    status, body = call(base, "GET", "/dashboard")
-    assert status == 200
-    html = body.decode()
-    assert "/brands/?home=1" in html and "/creators/?home=1" in html
-    assert not re.search(r"""['"]/(?:brands|creators)/['"]""", html)
-
-
 def test_unknown_pages_use_branded_404_and_api_errors_stay_json(base):
     status, body = call(base, "GET", "/this-page-does-not-exist")
     assert status == 404
     assert b"That page isn't here." in body
-    assert b"href=\"/dashboard\"" in body
+    assert b"href=\"/dashboard\"" not in body
     assert call(base, "GET", "/api/this-route-does-not-exist") == (404, {"error": "Not found."})
