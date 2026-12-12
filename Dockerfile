@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app app
 COPY backend backend
 COPY frontend frontend
+COPY .agents .agents
 COPY pyproject.toml .
 ENV PORT=8080
 EXPOSE 8080

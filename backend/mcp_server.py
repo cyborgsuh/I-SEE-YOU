@@ -3,9 +3,11 @@ so an AI agent can do what the web app does. Every tool calls the same functions
 human page (endpoint, tools, client config)."""
 import html
 import json
+import re
 
 import creator
 import server
+from psycopg.types.json import Jsonb
 from server import ApiError
 
 NAME, VERSION = "unprompted", "1.0.0"
@@ -22,7 +24,9 @@ INSTRUCTIONS = (
     "timestamp, video link, views, date). Credits: find_advocates and score_check_creator call Oriane and spend "
     "thousands of credits per call (billed per video returned); list_saved_searches, open_saved_search and "
     "get_creator_receipts read stored results and are free. "
-    "Start with list_saved_searches and reopen a saved search when one fits before running a new one. "
+    "Both store what they pull in Postgres and return it for free on every later call unless fresh is true. "
+    "Start with list_saved_searches and reopen a saved search when one fits; ask the user before a call that spends "
+    "credits. Ready-made skills are served as prompts: unprompted-shortlist and unprompted-outreach. "
     "Everything returned is real social content: never invent creators, quotes or numbers around it.")
 
 
@@ -56,6 +60,7 @@ TOOLS = [
             "search_id": {"type": "integer", "description": "Id from list_saved_searches or find_advocates."},
             "limit": LIMIT,
             "outreach_ready_only": {**OUTREACH, "description": "Only creators with a public contact email."},
+            "location": {"type": "string", "description": "Only creators whose city or country contains this text (e.g. Dubai)."},
         }, ["search_id"]),
         "annotations": {"readOnlyHint": True, "openWorldHint": False},
     },
@@ -79,8 +84,9 @@ TOOLS = [
         "title": "Find a brand's advocates",
         "cost": "Up to %d Oriane credits (%d with a product look)" % (SEARCH_COST, LOOK_COST),
         "description": "COSTS ORIANE CREDITS. %s: up to %d for a new search (%d videos), up to %d with `look` (a second, "
-                       "visual query). Free only when the same brand and filters were searched in the last 15 minutes. Check "
-                       "list_saved_searches first and ask the user before spending. Searches Oriane's video index for creators "
+                       "visual query). Every search is stored in Postgres: the same brand and filters again return the stored "
+                       "search for FREE, whatever its age, unless `fresh` is true. Check list_saved_searches first and ask "
+                       "the user before spending. Searches Oriane's video index for creators "
                        "who say the brand on camera, write it, or show it, drops the brand's own and sponsored posts, and returns "
                        "the ranked unpaid advocates with their top receipt. The search is saved: use the returned search_id with "
                        "get_creator_receipts and open_saved_search for free."
@@ -101,15 +107,18 @@ TOOLS = [
             "days": {"type": "integer", "enum": [30, 90, 365, 0], "default": 365, "description": "Published in the last N days; 0 = any time."},
             "outreach_ready_only": {**OUTREACH, "description": "Only videos from creators with a public contact email (filters the search itself)."},
             "limit": LIMIT,
+            "fresh": {"type": "boolean", "default": False,
+                      "description": "Pay for a new search even when this brand and filters are already stored."},
         }, ["brand"]),
         "annotations": {"readOnlyHint": False, "openWorldHint": True},
     },
     {
         "name": "score_check_creator",
         "title": "Score-check a creator",
-        "cost": "Up to %d Oriane credits (free if checked in the last 24 hours)" % CHECK_COST,
-        "description": "COSTS ORIANE CREDITS. %s: up to %d, unless this creator was checked for this brand in the last 24 "
-                       "hours (then free, served from cache). Pulls the creator's 30 latest videos and scores them 0-100: brand "
+        "cost": "Up to %d Oriane credits (free once stored)" % CHECK_COST,
+        "description": "COSTS ORIANE CREDITS. %s: up to %d, unless this creator was ever checked for this brand: checks "
+                       "are stored in Postgres and returned for FREE unless `fresh` is true. Pulls the creator's 30 latest videos "
+                       "and scores them 0-100: brand "
                        "safety (flagged videos with quotes), performance against their following, and affinity (how often they "
                        "mention the brand), with a verdict: Ready to pitch, Review first or Risky." % (PRICING, CHECK_COST),
         "inputSchema": _obj({
@@ -117,7 +126,7 @@ TOOLS = [
             "platform": {"type": "string", "enum": list(server.PLATFORMS)},
             "handle": {"type": "string", "description": "Creator handle, with or without @."},
             "variants": {"type": "array", "items": {"type": "string"}, "maxItems": 5},
-            "fresh": {"type": "boolean", "default": False, "description": "Ignore the 24-hour cache and pay for a new check."},
+            "fresh": {"type": "boolean", "default": False, "description": "Ignore the stored check and pay for a new one."},
         }, ["brand", "platform", "handle"]),
         "annotations": {"readOnlyHint": False, "openWorldHint": True},
     },
@@ -159,10 +168,11 @@ def receipt(v):
             "engagementRatePerViews": v.get("er"), "caption": v.get("caption") or None}
 
 
-def advocates(data, limit, email_only=False):
+def advocates(data, limit, email_only=False, location=""):
     """load()'s dashboard, cut down to what an agent needs: the ranked creators, each with their best receipt."""
     videos = {v["id"]: v for v in data["videos"]}
-    creators = [c for c in data["creators"] if c["emails"] or not email_only]
+    place = " ".join(str(location or "").lower().split())
+    creators = [c for c in data["creators"] if (c["emails"] or not email_only) and place in (c["location"] or "").lower()]
     out = []
     for c in creators[:limit]:
         mine = [videos[i] for i in c["videoIds"] if i in videos and videos[i]["kind"] in server.ORGANIC]
@@ -192,7 +202,7 @@ def list_saved_searches(args, user):
 
 
 def open_saved_search(args, user):
-    return advocates(server.load(_search_id(args)), _limit(args), bool(args.get("outreach_ready_only")))
+    return advocates(server.load(_search_id(args)), _limit(args), bool(args.get("outreach_ready_only")), args.get("location"))
 
 
 def find_advocates(args, user):
@@ -200,10 +210,19 @@ def find_advocates(args, user):
     body.update(variants=_csv(args.get("variants")), about=args.get("about") or [],
                 platform=args.get("platform") or "all", lang=args.get("lang") or "any",
                 days=365 if args.get("days") is None else args["days"], emailOnly=bool(args.get("outreach_ready_only")))
+    limit = _limit(args)
+    brand, _, _, params = server.parse(body)
+    if not args.get("fresh"):
+        # Credits are short: the same brand and filters, at any age, come back from Postgres instead of Oriane.
+        with server.connect() as db:
+            saved = db.execute("SELECT id FROM searches WHERE lower(brand) = lower(%s) AND params = %s AND user_id = %s"
+                               " ORDER BY id DESC LIMIT 1", (brand, Jsonb(params), user["id"])).fetchone()
+        if saved:
+            return {**advocates(server.load(saved["id"]), limit),
+                    "source": "stored search (free); pass fresh=true to pay for a new one"}
     data = server.run_search(body, user)
-    out = advocates(data, _limit(args))
-    out["source"] = "saved search from the last 15 minutes (free)" if data["timing"]["source"] == "cache" else "live Oriane search"
-    return out
+    stored = data["timing"]["source"] == "cache"
+    return {**advocates(data, limit), "source": "stored search (free)" if stored else "live Oriane search, now stored"}
 
 
 def get_creator_receipts(args, user):
@@ -231,15 +250,64 @@ def get_creator_receipts(args, user):
 def score_check_creator(args, user):
     body = {"brand": args.get("brand"), "variants": _csv(args.get("variants")), "platform": args.get("platform"),
             "handle": _handle(args), "fresh": bool(args.get("fresh"))}
-    result = server.run_check(body, user)
+    if body["platform"] not in server.PLATFORMS or not server.HANDLE_RE.fullmatch(body["handle"]):
+        raise ApiError(400, "Invalid creator.")
+    brand = server.parse({"brand": body["brand"]})[0]
+    stored = None
+    if not body["fresh"]:
+        with server.connect() as db:
+            stored = db.execute('SELECT result, created_at AS "createdAt" FROM checks WHERE platform = %s AND handle = %s'
+                                " AND lower(brand) = lower(%s) ORDER BY created_at DESC LIMIT 1",
+                                (body["platform"], body["handle"], brand)).fetchone()
+    result = {**stored["result"], "createdAt": stored["createdAt"]} if stored else server.run_check(body, user)
     result = {**result, "moodboard": {k: v for k, v in result["moodboard"].items() if k != "frames"}}
-    return {"brand": str(args.get("brand")).strip(), "platform": body["platform"], "handle": body["handle"],
-            "profileUrl": server.profile_url(body["platform"], body["handle"]), **result}
+    return {"brand": brand, "platform": body["platform"], "handle": body["handle"],
+            "profileUrl": server.profile_url(body["platform"], body["handle"]),
+            "source": "stored check (free); pass fresh=true to pay for a new one" if stored else "live Oriane check, now stored",
+            **result}
 
 
 HANDLERS = {"list_saved_searches": list_saved_searches, "open_saved_search": open_saved_search,
             "get_creator_receipts": get_creator_receipts, "find_advocates": find_advocates,
             "score_check_creator": score_check_creator}
+
+
+# ---------- skills, served as MCP prompts
+
+SKILLS_DIR = server.ROOT / ".agents" / "skills"
+PROMPT_ARGS = {
+    "unprompted-shortlist": [
+        {"name": "brand", "description": "The brand to shortlist creators for.", "required": True},
+        {"name": "brief", "description": "Market, platform, product look, how many creators, contact-ready only.", "required": False}],
+    "unprompted-outreach": [
+        {"name": "brand", "description": "The brand writing to the creators.", "required": True},
+        {"name": "offer", "description": "What the brand is offering (product, paid post, licensing) and who signs the email.",
+         "required": False}],
+}
+
+
+def skills():
+    """The SKILL.md files shipped in .agents/skills: {name: {description, body}}."""
+    out = {}
+    for name in PROMPT_ARGS:
+        path = SKILLS_DIR / name / "SKILL.md"
+        if not path.exists():
+            continue
+        m = re.fullmatch(r"---\n(.*?)\n---\n(.*)", path.read_text(encoding="utf-8"), re.S)
+        if m:
+            desc = re.search(r"^description:\s*(.+)$", m.group(1), re.M)
+            out[name] = {"description": desc.group(1).strip() if desc else name, "body": m.group(2).strip()}
+    return out
+
+
+def get_prompt(params):
+    skill, args = skills().get(params.get("name")), params.get("arguments") or {}
+    if not skill or not isinstance(args, dict):
+        return None
+    task = "\n".join("%s: %s" % (a["name"].capitalize(), str(args[a["name"]]).strip()[:600])
+                     for a in PROMPT_ARGS[params["name"]] if str(args.get(a["name"]) or "").strip())
+    text = skill["body"] + ("\n\n## This task\n\n" + task if task else "")
+    return {"description": skill["description"], "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}
 
 
 # ---------- JSON-RPC
@@ -275,12 +343,19 @@ def rpc(msg, headers):
     if method == "initialize":
         wanted = params.get("protocolVersion")
         result = {"protocolVersion": wanted if wanted in PROTOCOLS else PROTOCOLS[0],
-                  "capabilities": {"tools": {"listChanged": False}},
+                  "capabilities": {"tools": {"listChanged": False}, "prompts": {"listChanged": False}},
                   "serverInfo": {"name": NAME, "title": "Unprompted", "version": VERSION}, "instructions": INSTRUCTIONS}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
         result = {"tools": [{k: v for k, v in t.items() if k != "cost"} for t in TOOLS]}
+    elif method == "prompts/list":
+        result = {"prompts": [{"name": n, "title": n.replace("unprompted-", "").capitalize(), "description": s["description"],
+                               "arguments": PROMPT_ARGS[n]} for n, s in skills().items()]}
+    elif method == "prompts/get":
+        result = get_prompt(params)
+        if result is None:
+            error = {"code": -32602, "message": "Unknown prompt: %s" % params.get("name")}
     elif method == "tools/call":
         result = call_tool(params, headers)
         if result is None:
@@ -333,6 +408,11 @@ PAGE = """<!doctype html>
 <style>
   body { margin: 0; background: var(--bg, #fff); color: var(--text, #151515); font: 400 1rem/1.55 var(--sans, system-ui, sans-serif); }
   main { max-width: 860px; margin: 0 auto; padding: 48px 24px 96px; }
+  details.skill { padding: 14px 0; border-top: 1px solid var(--border, #ddd); }
+  details.skill summary { cursor: pointer; }
+  details.skill summary code { font-size: 0.9375rem; font-weight: 600; }
+  details.skill summary span { display: block; margin-top: 4px; color: var(--text-2, #666); max-width: 64ch; }
+  details.skill pre { margin-top: 12px; white-space: pre-wrap; }
   a { color: inherit; }
   .eyebrow { font: 500 0.75rem var(--mono, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase;
              color: var(--text-2, #666); }
@@ -352,20 +432,28 @@ PAGE = """<!doctype html>
           font: 500 0.75rem var(--mono, ui-monospace, monospace); white-space: nowrap; }
   .cost.free { background: var(--highlight, #d4f05a); color: var(--on-highlight, #173a2d); border-color: transparent; }
   .args { margin: 0; color: var(--text-2, #666); font: 400 0.8125rem var(--mono, ui-monospace, monospace); }
-</style></head><body><main>
+</style></head><body>
+<header class="u-bar"><a class="u-logo" href="/">Un<mark>prompted</mark></a></header>
+<main>
 <span class="eyebrow">Unprompted for agents</span>
 <h1>Everything the app does, as MCP tools</h1>
 <p>Point Devin, Claude or Cursor at this endpoint and ask for a brand's advocates: creators who said or showed it on camera
 without being paid, with the quote, the timestamp and the link.</p>
 <h2>Endpoint</h2>
 <pre><code>__ENDPOINT__</code></pre>
-<p>Streamable HTTP, JSON-RPC 2.0: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>. Stateless, plain JSON responses.</p>
+<p>Streamable HTTP, JSON-RPC 2.0: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>, <code>prompts/list</code>,
+<code>prompts/get</code>. Stateless, plain JSON responses.</p>
 <h2>Client config</h2>
 <pre><code>__CONFIG__</code></pre>
 <p>Claude Code: <code>claude mcp add --transport http unprompted __ENDPOINT__</code></p>
 <h2>Tools</h2>
-<p>Reopening a saved search is free. Only a new search and a new score check spend Oriane credits.</p>
+<p>Reopening a saved search is free. Only a new search and a new score check spend Oriane credits, and each is stored in
+Postgres, so asking again costs nothing.</p>
 __TOOLS__
+<h2>Skills</h2>
+<p>So an agent does not start from zero: the playbooks ship with the server as MCP prompts, and as <code>SKILL.md</code> files in
+<code>.agents/skills/</code> of the repo. Both steer the agent to saved searches first and make it ask before spending credits.</p>
+__SKILLS__
 <h2>Try it</h2>
 <pre><code>__CURL__</code></pre>
 <p><a href="/">Back to Unprompted</a></p>
@@ -389,10 +477,12 @@ def page(url):
         tools.append('<div class="tool"><div class="tool-h"><code>%s</code><span class="cost%s">%s</span></div><p>%s</p><p class="args">%s</p></div>'
                      % (t["name"], " free" if t["cost"] == "Free" else "", html.escape(t["cost"]),
                         html.escape(t["description"]), html.escape(args)))
+    shipped = "\n".join('<details class="skill"><summary><code>%s</code><span>%s</span></summary><pre><code>%s</code></pre></details>'
+                        % (n, html.escape(s["description"]), html.escape(s["body"])) for n, s in skills().items())
     config = json.dumps({"mcpServers": {"unprompted": {"type": "http", "url": url}}}, indent=2)
     curl = ("curl -s %s -H 'Content-Type: application/json' \\\n  -H 'Accept: application/json, text/event-stream' \\\n"
             "  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"list_saved_searches\",\"arguments\":{}}}'" % url)
-    return (PAGE.replace("__TOOLS__", "\n".join(tools)).replace("__CONFIG__", html.escape(config))
+    return (PAGE.replace("__TOOLS__", "\n".join(tools)).replace("__SKILLS__", shipped).replace("__CONFIG__", html.escape(config))
             .replace("__CURL__", html.escape(curl)).replace("__ENDPOINT__", html.escape(url)))
 
 

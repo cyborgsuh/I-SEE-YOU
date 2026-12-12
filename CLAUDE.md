@@ -21,6 +21,7 @@ Hackathon prototype (Replit x Oriane). Finds creators who mention a brand on cam
 - `backend/eval_mentions.py`: the Arabic check (Gate 6): collects Arabic videos per brand from Oriane in `/admin/`, the operator labels them, and it reports `classify`'s precision and recall with and without the brands' Arabic spellings. The console's download reruns offline: `python3 backend/eval_mentions.py file.jsonl`.
 - `backend/packaging.py`: the Receipts pricing test (Phase 7): each `/creators/` visitor gets one of three offers by cookie (a: Pro $29/month, b: free with licence payouts, the "open" plan, c: Weekly leads $9/month with a Monday email), accounts keep theirs, `RECEIPTS_ARMS` picks the live ones; the numbers are in `/admin/`.
 - `backend/rosters.py`: the talent-manager roster seat: `/creators/roster` (Receipts login), a Monday report per roster (unpaid brands per creator, paying signal, pitch drafts), deals and the `roster` plan; pilots are granted in `/admin/`.
+- `backend/mcp_server.py`: the MCP server at `/mcp` (POST: JSON-RPC tools and prompts; GET: the page). Tools call `run_search`, `load`, `run_check` and `list_searches`, and return a stored search or check from Postgres at any age unless `fresh` is true. Its prompts are the `SKILL.md` files in `.agents/skills/`.
 - `PRODUCT.md`: design context (users, personality, principles).
 
 ## Oriane API notes

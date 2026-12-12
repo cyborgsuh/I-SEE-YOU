@@ -120,3 +120,37 @@ def test_page(mcp):
     with urllib.request.urlopen("http://127.0.0.1:%d/mcp" % mcp.port) as res:
         page = res.read().decode()
     assert "http://127.0.0.1:%d/mcp" % mcp.port in page and all(name in page for name in mcp_server.HANDLERS)
+
+
+def test_skills_ship_as_prompts(mcp):
+    assert "prompts" in mcp("initialize", {"protocolVersion": "2025-06-18"}, id=1)[1]["result"]["capabilities"]
+    prompts = {p["name"]: p for p in mcp("prompts/list", id=2)[1]["result"]["prompts"]}
+    assert set(prompts) == {"unprompted-shortlist", "unprompted-outreach"}
+    got = mcp("prompts/get", {"name": "unprompted-shortlist", "arguments": {"brand": mcp.brand, "brief": "Dubai, email-ready"}}, id=3)[1]
+    text = got["result"]["messages"][0]["content"]["text"]
+    assert "list_saved_searches" in text and "wait for a\n  yes" in text and text.endswith("Brand: %s\nBrief: Dubai, email-ready" % mcp.brand)
+    assert not text.startswith("---")
+    outreach = mcp("prompts/get", {"name": "unprompted-outreach"}, id=4)[1]["result"]["messages"][0]["content"]["text"]
+    assert "get_creator_receipts" in outreach and "verbatim" in outreach
+    assert mcp("prompts/get", {"name": "nope"}, id=5)[1]["error"]["code"] == -32602
+    with urllib.request.urlopen("http://127.0.0.1:%d/mcp" % mcp.port) as res:
+        assert "unprompted-outreach" in res.read().decode()
+
+
+def test_stored_results_are_reused_for_free(mcp):
+    """Oriane is unreachable in this module: a repeat of a stored search or check must come from Postgres, at any age."""
+    with server.connect() as db:
+        db.execute("UPDATE searches SET created_at = now() - interval '9 days' WHERE id = %s", (mcp.sid,))
+        db.execute("INSERT INTO checks (platform, handle, brand, result, created_at) VALUES ('tiktok', %s, %s, %s, now() - interval '9 days')",
+                   ("fan_" + mcp.tag, mcp.brand,
+                    server.Jsonb({"total": 81, "verdict": "Ready to pitch", "moodboard": {"frames": [], "hashtags": []}})))
+    again = tool(mcp, "find_advocates", brand=mcp.brand.upper())
+    assert again["isError"] is False and again["structuredContent"]["searchId"] == mcp.sid
+    assert again["structuredContent"]["source"].startswith("stored search (free)")
+    assert again["structuredContent"]["advocates"][0]["scoreCheck"] == {"total": 81, "verdict": "Ready to pitch"}
+    in_dubai = tool(mcp, "open_saved_search", search_id=mcp.sid, location="dubai")["structuredContent"]
+    assert [c["handle"] for c in in_dubai["advocates"]] == ["fan_" + mcp.tag]
+    check = tool(mcp, "score_check_creator", brand=mcp.brand, platform="tiktok", handle="@fan_" + mcp.tag)["structuredContent"]
+    assert check["total"] == 81 and check["source"].startswith("stored check (free)")
+    with server.connect() as db:
+        db.execute("DELETE FROM checks WHERE brand = %s", (mcp.brand,))
