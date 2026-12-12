@@ -467,6 +467,21 @@
   .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
   .badges .u-pill { height: 20px; padding: 0 7px; font-size: 0.6875rem; }
   .cam { display: block; font-size: var(--fs-xs); color: var(--text-2); }
+  .love { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+  .love i { display: inline-block; width: 34px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+  .love i b { display: block; height: 100%; background: var(--ok-text, #2a8); }
+  .love.is-neg i b { background: var(--danger-text, #c33); }
+  .love.is-pos { color: var(--ok-text, inherit); }
+  .love.is-neg { color: var(--danger-text, inherit); }
+  .who .contact, .who .place { display: block; font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
+  .who .contact a { color: inherit; text-decoration: underline; }
+  .u-kind-seen { background: var(--highlight, #d7f24a); color: #111; font-weight: 600; }
+  .u-kind-onscreen { color: var(--tagged); }
+  .f-look { flex: 1 1 240px; }
+  .f-photo input { max-width: 210px; font-size: var(--fs-xs); }
+  .f-place { flex: 0 1 120px; }
+  .f-email { align-self: end; padding-bottom: 8px; }
+  .seen-note { margin: 0 0 var(--s-2, 8px); }
   .no-moment { font-size: var(--fs-xs); color: var(--text-2); }
   .views { display: inline-flex; align-items: center; gap: 8px; }
   .views .u-spark { width: 56px; height: 20px; }
@@ -743,12 +758,30 @@
           <label class="u-label" for="about">What it sells</label>
           <input id="about" class="u-input" name="about" type="text" maxlength="200" placeholder="If the name is also a word, e.g. candles" dir="auto">
         </div>
+        <div class="u-field f-look">
+          <label class="u-label" for="look">What does the product look like</label>
+          <input id="look" class="u-input" name="look" type="text" maxlength="300" placeholder="e.g. red aluminum water bottle with white cap" dir="auto">
+        </div>
+        <div class="u-field f-photo">
+          <label class="u-label" for="photo">Or a product photo</label>
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <div class="u-field f-place">
+          <label class="u-label" for="country">Country</label>
+          <input id="country" class="u-input" name="country" type="text" maxlength="60" placeholder="e.g. AE or UAE">
+        </div>
+        <div class="u-field f-place">
+          <label class="u-label" for="city">City</label>
+          <input id="city" class="u-input" name="city" type="text" maxlength="60" placeholder="e.g. Dubai" dir="auto">
+        </div>
+        <label class="u-switch f-email"><input id="email-only" name="emailOnly" type="checkbox"> Only outreach-ready</label>
         <fieldset class="seg-field">
           <legend class="u-label">Platform</legend>
           <div class="u-seg">
             <label><input type="radio" name="platform" value="all" checked>All</label>
             <label><input type="radio" name="platform" value="instagram">Instagram</label>
             <label><input type="radio" name="platform" value="tiktok">TikTok</label>
+            <label><input type="radio" name="platform" value="youtube">YouTube</label>
           </div>
         </fieldset>
         <div class="u-field" id="days-field">
@@ -990,6 +1023,7 @@
                   <label><input type="radio" name="sort" value="recent">Most recent</label>
                 </div>
                 <label class="u-switch"><input id="untapped" type="checkbox"> Untapped only</label>
+                <label class="u-switch"><input id="contactable" type="checkbox"> Contact ready only</label>
               </div>
             </div>
             <div class="table-wrap">
@@ -1051,7 +1085,7 @@
     brandEl.scrollIntoView({ behavior: isReduced() ? 'auto' : 'smooth', block: 'center' });
     brandEl.focus({ preventScroll: true });
   });
-  const PLATFORM = { instagram: 'Instagram', tiktok: 'TikTok' };
+  const PLATFORM = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
   const LANG = {
     any: 'Any language', en: 'English', ar: 'Arabic', fr: 'French', es: 'Spanish', pt: 'Portuguese',
     it: 'Italian', de: 'German', nl: 'Dutch', hi: 'Hindi', ja: 'Japanese', id: 'Indonesian', tr: 'Turkish',
@@ -1059,6 +1093,8 @@
   const KINDS = {
     spoken: { label: 'On camera only', color: 'var(--spoken)' },
     tagged: { label: 'In caption', color: 'var(--tagged)' },
+    seen: { label: 'Seen, not said', color: 'var(--highlight, #d7f24a)' },
+    onscreen: { label: 'On screen', color: 'var(--cyan-11, #3bb)' },
     sponsored: { label: 'Sponsored', color: 'var(--sponsored)' },
     owned: { label: "Brand's own account", color: 'var(--border-strong)' },
     unverified: { label: 'Fuzzy match', color: 'var(--text-3)' },
@@ -1071,6 +1107,7 @@
   };
   const ICON = {
     instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg>',
     tiktok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M13.5 3c.6 2.8 2.6 4.6 5.5 4.8"/></svg>',
     verified: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.4 1.8 3-.2 1 2.8 2.6 1.6-.8 2.9.8 2.9-2.6 1.6-1 2.8-3-.2L12 22l-2.4-1.8-3 .2-1-2.8L3 15.8l.8-2.9L3 10l2.6-1.6 1-2.8 3 .2z"/><path d="M8.5 12.5l2.3 2.2 4.7-5" fill="none" style="stroke: var(--surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
@@ -1091,7 +1128,7 @@
   const PERIOD = { 30: 'the last 30 days', 90: 'the last 90 days', 365: 'the last 12 months', 0: 'all time' };
 
   const state = {
-    data: null, byId: {}, selected: null, untappedOnly: false, showAll: false, busy: false, pending: false, cpm: 10,
+    data: null, byId: {}, selected: null, untappedOnly: false, contactOnly: false, showAll: false, busy: false, pending: false, cpm: 10,
     checks: {}, checking: null, checkError: {}, compareWith: null, fx: 'player', nums: {}, live: null, dmLang: {},
     sort: 'score', flagged: new Set(), want: null, momentsAll: {},
   };
@@ -1404,8 +1441,19 @@
     flushPending();
   }
 
+  // The product photo as base64, read when it is picked; a reopened search keeps its upload's hash instead.
+  let photo = null;
+  $('#photo').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    photo = null;
+    if (!file) return;
+    if (file.size > 6e6) { e.target.value = ''; U.toast('Use a photo under 6 MB.', { kind: 'error' }); return; }
+    const reader = new FileReader();
+    reader.onload = () => { photo = { mediaType: file.type, base64: String(reader.result).split(',')[1] }; };
+    reader.readAsDataURL(file);
+  });
   function formBody() {
-    return {
+    const body = {
       brand: brandEl.value.trim(),
       variants: variantsEl.value,
       about: aboutEl.value,
@@ -1413,6 +1461,13 @@
       days: Number(form.elements.days.value),
       lang: form.elements.lang.value,
     };
+    const look = $('#look').value.trim(), country = $('#country').value.trim(), city = $('#city').value.trim();
+    if (look) body.look = look;
+    if (photo) body.image = photo;
+    if (country) body.country = country;
+    if (city) body.city = city;
+    if ($('#email-only').checked) body.emailOnly = true;
+    return body;
   }
 
   form.addEventListener('submit', async (e) => {
@@ -1465,6 +1520,12 @@
     form.elements.platform.value = s.params.platform;
     form.elements.days.value = String(s.params.days);
     form.elements.lang.value = s.params.lang;
+    $('#look').value = s.params.look || '';
+    $('#country').value = s.params.country || '';
+    $('#city').value = s.params.city || '';
+    $('#email-only').checked = Boolean(s.params.emailOnly);
+    $('#photo').value = '';
+    photo = s.params.image || null;
     updateHint();
     history.replaceState(null, '', hashFor(s.id, wanted ? state.selected : null));
     document.title = `${s.brand} · Unprompted`;
@@ -1522,7 +1583,7 @@
   });
 
   // ---------- the evidence-first summary: one sentence, compact counts that link to what they count ----------
-  const platformsText = (p) => (p === 'all' || !p ? 'Instagram and TikTok' : PLATFORM[p] || p);
+  const platformsText = (p) => (p === 'all' || !p ? 'Instagram, TikTok and YouTube' : PLATFORM[p] || p);
   const periodText = (d) => PERIOD[d] ?? `the last ${d} days`;
   const langText = (l) => (l === 'any' || !l ? 'any language' : LANG[l] || l);
 
@@ -1597,8 +1658,9 @@
 
   function renderStats() {
     const { videos, creators } = state.data;
-    const organicViews = videos.filter((v) => v.kind === 'spoken' || v.kind === 'tagged').reduce((sum, v) => sum + v.views, 0);
+    const organicViews = videos.filter((v) => ORGANIC.includes(v.kind)).reduce((sum, v) => sum + v.views, 0);
     const untapped = creators.filter((c) => !c.sponsored).length;
+    const reachable = creators.filter((c) => c.emails?.length).length, seen = videos.filter((v) => v.kind === 'seen').length;
     const emv = h('span', { class: 'num' }, usd.format((organicViews / 1000) * state.cpm));
     const cpm = h('input', {
       type: 'number', min: '1', max: '500', step: '1', value: state.cpm, class: 'u-input cpm', 'aria-label': 'Cost per thousand views, in US dollars',
@@ -1613,6 +1675,8 @@
     $('#stats').replaceChildren(
       stat('Advocates', num('advocates', creators.length), focusBoard, 'Go to the shortlist'),
       stat('Untapped', num('untapped', untapped), () => { setUntapped(true); focusBoard(); }, 'Show only advocates with no disclosed sponsored post'),
+      reachable ? stat('Contact ready', num('reachable', reachable), () => { setContact(true); focusBoard(); }, 'Show only advocates with a public email') : null,
+      seen ? stat('Seen, not said', num('seen', seen), null, 'Videos that show the product with no spoken or written mention') : null,
       stat('Organic views', num('organic', organicViews, 'compact'), () => { setSort('views'); focusBoard(); }, 'Sort the shortlist by views on unprompted mentions'),
       h('div', { class: 'istat computed' }, h('dt', {}, 'Earned media value', h('span', { class: 'u-computed-tag' }, 'Estimate')),
         h('dd', {}, emv, h('span', { class: 'cpm-wrap' }, 'at $', cpm, ' CPM'))));
@@ -1636,10 +1700,16 @@
 
   // ---------- the shortlist ----------
   const videosOf = (c) => c.videoIds.map((id) => state.byId[id]).filter(Boolean);
-  const bestVideo = (vids) => vids.find((v) => v.kind === 'spoken' && v.quote) || vids.find((v) => v.kind === 'tagged' && v.quote) || vids[0];
+  const ORGANIC = ['spoken', 'tagged', 'onscreen', 'seen'];
+  const bestVideo = (vids) => vids.find((v) => v.kind === 'spoken' && v.quote) || vids.find((v) => v.kind === 'tagged' && v.quote)
+    || vids.find((v) => v.kind === 'onscreen') || vids.find((v) => v.kind === 'seen') || vids[0];
+  // Audience love: how the comments read, from -1 to 1. Null when there are too few comments to tell.
+  const loveEl = (love, title = 'How the comments on these videos read, from -1 (negative) to 1 (positive)') => (love == null ? null
+    : h('span', { class: `love ${love > 0.05 ? 'is-pos' : love < -0.05 ? 'is-neg' : ''}`, title },
+      `audience ❤ ${love.toFixed(2)}`, h('i', {}, h('b', { style: `width: ${Math.round(Math.abs(love) * 100)}%` }))));
   const rankOf = (c) => state.data.creators.indexOf(c) + 1;
   const latestOf = (c) => Math.max(0, ...c.videoIds.map((id) => Date.parse(state.byId[id]?.publishedAt) || 0));
-  const kindLabel = (v) => (v.kind === 'tagged' && v.quote ? 'Said and tagged' : KINDS[v.kind]?.label || v.kind);
+  const kindLabel = (v) => (v.kind === 'tagged' && v.quote && !v.quote.onScreen ? 'Said and tagged' : KINDS[v.kind]?.label || v.kind);
   const toReceipt = (v) => ({
     handle: v.handle, platform: v.platform, url: v.url, views: v.views, publishedAt: v.publishedAt,
     kind: v.label ? 'flag' : v.kind, label: v.label || kindLabel(v), frame: v.quote?.frame || v.thumb,
@@ -1648,19 +1718,20 @@
 
   function visibleCreators() {
     const all = state.data.creators;
-    const list = state.untappedOnly ? all.filter((c) => !c.sponsored) : [...all];
+    const list = all.filter((c) => (!state.untappedOnly || !c.sponsored) && (!state.contactOnly || c.emails?.length));
     if (state.sort === 'views') list.sort((a, b) => b.views - a.views);
     else if (state.sort === 'recent') list.sort((a, b) => latestOf(b) - latestOf(a));
     return list;
   }
 
   // The score's parts in words, and why this creator sits where it does.
-  const PART_KEYS = ['loyalty', 'reach', 'engagement', 'spoken'];
+  const PART_KEYS = ['loyalty', 'reach', 'engagement', 'spoken', 'love'];
   const partsOf = (c) => [
     { label: 'Loyalty', value: c.score.loyalty, max: 40, detail: plural(c.organic, 'unprompted video') },
-    { label: 'Reach', value: c.score.reach, max: 30, detail: `${fmt(c.views)} organic views` },
-    { label: 'Engagement', value: c.score.engagement, max: 20, detail: c.er == null ? 'no data' : `${c.er.toFixed(1)}% per view` },
-    { label: 'On camera', value: c.score.spoken, max: 10, detail: c.spoken ? `said it on camera in ${plural(c.spoken, 'video')}` : 'caption mentions only' },
+    { label: 'Reach', value: c.score.reach, max: 30, detail: `${fmt(c.views)} organic views${c.vrf == null ? '' : ` · views are ${Math.round(c.vrf)}% of followers`}` },
+    { label: 'Engagement', value: c.score.engagement, max: 20, detail: c.erf != null ? `${c.erf.toFixed(1)}% per follower${c.er == null ? '' : ` · ${c.er.toFixed(1)}% per view`}` : c.er == null ? 'no data' : `${c.er.toFixed(1)}% per view` },
+    { label: 'On camera', value: c.score.spoken, max: 10, detail: c.spoken ? `said it on camera in ${plural(c.spoken, 'video')}` : c.seen ? `shown on camera in ${plural(c.seen, 'video')}, never said` : 'caption mentions only' },
+    { label: 'Audience love', value: Math.max(0, c.score.love || 0), max: 10, detail: c.love == null ? 'too few comments to tell' : `comments read ${c.love.toFixed(2)} on a -1 to 1 scale${c.score.love < 0 ? ` (${c.score.love} points)` : ''}` },
   ];
   function edge(a, b) {              // the part where a beats b by most
     let best = null;
@@ -1670,6 +1741,8 @@
   function phrase(p, a, b, bName) {   // "has 3 unprompted videos to 1", from a's side
     if (p === 'loyalty') return `has ${plural(a.organic, 'unprompted video')} to ${b.organic}`;
     if (p === 'reach') return `has ${fmt(a.views)} organic views to ${fmt(b.views)}`;
+    if (p === 'love') return `has a warmer audience in the comments (${a.love == null ? 'no data' : a.love.toFixed(2)} to ${b.love == null ? 'no data' : b.love.toFixed(2)})`;
+    if (p === 'engagement' && (a.er == null || a.erf != null)) return `gets ${a.erf == null ? 'more' : `${a.erf.toFixed(1)}%`} engagement per follower${b.erf == null ? '' : ` to ${b.erf.toFixed(1)}%`}`;
     if (p === 'engagement') return `gets ${a.er.toFixed(1)}% engagement per view to ${b.er == null ? 'no data' : `${b.er.toFixed(1)}%`}`;
     return `said it on camera, where ${bName} only tagged it`;
   }
@@ -1710,7 +1783,7 @@
     const list = visibleCreators();
     const shown = state.showAll ? list : list.slice(0, 25);
     $('#board-count').replaceChildren(num('board', list.length));
-    const empty = state.untappedOnly
+    const empty = state.contactOnly ? 'No advocate here has a public email. Turn off "Contact ready only" to see them.' : state.untappedOnly
       ? 'Every advocate here has a sponsored post for this brand. Turn off "Untapped only" to see them.'
       : 'No unprompted advocates yet. Every mention here is sponsored or from the brand itself.';
     tbody.replaceChildren(...(shown.length ? shown.map(row) : [h('tr', { class: 'empty' }, h('td', { colspan: '9' }, empty))]));
@@ -1726,7 +1799,7 @@
     if (at != null && best.id) {
       moment = h('button', { type: 'button', class: 'u-time', 'data-receipt': k, 'aria-label': `Play @${c.handle} from ${clock(at)}`,
         onclick: (e) => { e.stopPropagation(); openPlayer(best.id, null, { start: at }); } }, clock(at));
-    } else moment = h('span', { class: 'no-moment' }, best?.kind === 'tagged' ? 'Caption only' : 'No quote');
+    } else moment = h('span', { class: 'no-moment' }, best?.kind === 'seen' ? 'Seen, not said' : best?.kind === 'onscreen' ? 'On screen' : best?.kind === 'tagged' ? 'Caption only' : 'No quote');
     // A click on a control inside the row (score ring, time chip, link) is that control's; anywhere else opens the panel.
     const onclick = (e) => { if (!e.target.closest('button, a')) select(k, { open: true }); };
     return h('tr', { 'data-u-item': '', 'data-key': k, tabindex: on ? '0' : '-1', 'aria-selected': String(on), onclick },
@@ -1736,12 +1809,17 @@
         h('div', { class: 'who' },
           h('span', { class: 'name' }, h('bdi', {}, c.name || c.handle), c.verified ? icon('verified', 'icon verified') : null),
           h('span', { class: 'handle' }, icon(c.platform), h('span', { class: 'handle-text' }, h('bdi', {}, `@${c.handle}`))),
-          h('span', { class: 'badges' }, statusPill(c), state.checks[k] ? verdictPill(state.checks[k].verdict) : null)))),
+          h('span', { class: 'badges' }, statusPill(c), c.emails?.length ? h('span', { class: 'u-pill u-pill-ok', title: 'Public email in bio' }, 'Contact ready') : null,
+            c.seen ? h('span', { class: 'u-pill u-kind-seen', title: 'Shows the product on camera without saying or writing the name' }, 'Seen, not said') : null,
+            state.checks[k] ? verdictPill(state.checks[k].verdict) : null),
+          c.emails?.length ? h('span', { class: 'contact' }, h('a', { href: `mailto:${c.emails[0]}`, onclick: (e) => e.stopPropagation() }, c.emails[0])) : null,
+          c.location ? h('span', { class: 'place' }, c.location) : null,
+          loveEl(c.love)))),
       h('td', {}, moment),
-      h('td', { class: 'num' }, c.organic, c.spoken ? h('span', { class: 'cam' }, `${c.spoken} on camera`) : null),
+      h('td', { class: 'num' }, c.organic, c.spoken ? h('span', { class: 'cam' }, `${c.spoken} on camera`) : null, c.seen ? h('span', { class: 'cam' }, `${c.seen} seen`) : null),
       h('td', { class: 'num hide-sm' }, h('span', { class: 'views' }, sparkFor(vids, best), fmt(c.views))),
       h('td', { class: 'num hide-sm hide-md' }, c.followers == null ? h('span', { title: 'Follower count unavailable' }, '–') : fmt(c.followers)),
-      h('td', { class: 'num hide-sm hide-md' }, c.er == null ? h('span', { title: 'No engagement data' }, '–') : `${c.er.toFixed(1)}%`),
+      h('td', { class: 'num hide-sm hide-md' }, c.erf != null ? h('span', { title: 'Engagement per follower' }, `${c.erf.toFixed(1)}%`) : c.er == null ? h('span', { title: 'No engagement data' }, '–') : h('span', { title: 'Engagement per view' }, `${c.er.toFixed(1)}%`)),
       h('td', {}, h('span', { class: 'u-score' }, U.scoreRing(c.score.total, { size: 32, why: () => whyEl(c) }), U.meter(partsOf(c)))),
       h('td', { class: 'hide-sm hide-md' }, h('span', { class: 'row-actions' },
         h('a', { class: 'u-btn u-btn-sm u-btn-ghost', href: c.profileUrl, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation(),
@@ -1854,6 +1932,9 @@
         h('div', { class: 'who' },
           h('h2', { id: 'detail-h', tabindex: '-1' }, h('bdi', {}, c.name || c.handle), c.verified ? icon('verified', 'icon verified') : null),
           h('p', { class: 'handle' }, icon(c.platform), h('span', { class: 'handle-text' }, h('bdi', {}, `@${c.handle}`), ` · ${c.followers == null ? 'followers unavailable' : `${fmt(c.followers)} followers`}`)),
+          c.location ? h('p', { class: 'place' }, c.location) : null,
+          c.emails?.length ? h('p', { class: 'contact' }, 'Contact ready: ', ...c.emails.flatMap((m, i) => [i ? ', ' : '', h('a', { href: `mailto:${m}` }, m)])) : null,
+          loveEl(c.love),
           h('div', { class: 'detail-links' }, statusPill(c), h('span', { class: 'u-stamp' }, `#${rank} by score`),
             h('a', { class: 'link', href: c.profileUrl, target: '_blank', rel: 'noopener' }, `View on ${PLATFORM[c.platform]} ↗`)),
           h('a', { class: 'u-btn u-btn-sm u-btn-primary detail-invite', 'aria-label': `Invite @${c.handle} to a future collab`,
@@ -1897,7 +1978,7 @@
     const p = res.performance, s = res.safety;
     const parts = [
       { label: 'Brand safety', value: s.score, max: 100, detail: s.flagged ? `${s.flagged} of ${res.videos} videos flagged` : `no flags in ${res.videos} videos` },
-      { label: 'Performance', value: p.score, max: 100, detail: `${p.medianEr.toFixed(1)}% eng. · ${Math.round(p.watchRate * 100)}% of followers watch · ${p.posts30d} posts in 30 days` },
+      { label: 'Performance', value: p.score, max: 100, detail: `${p.medianErFollowers != null ? `${p.medianErFollowers.toFixed(1)}% eng. per follower` : `${p.medianEr.toFixed(1)}% eng.`} · ${Math.round(p.watchRate * 100)}% of followers watch · ${p.posts30d} posts in 30 days${p.audienceLove == null ? '' : ` · audience ❤ ${p.audienceLove.toFixed(2)}`}` },
       { label: 'Brand affinity', value: res.affinity.score, max: 100, detail: `mentions ${brand} in ${plural(res.affinity.mentions, 'video')}` },
     ];
     return h('section', { class: 'd-sec check' },
@@ -2013,7 +2094,8 @@
     const el = U.receipt(toReceipt(v), {
       onTime: playable && start != null ? (s) => openPlayer(v.id, el.querySelector('.u-receipt-frame img'), { start: s, flag: v.label || null }) : null,
       actions,
-      extraMeta: v.hits > 1 ? h('span', {}, `said ${v.hits}×`) : null,
+      extraMeta: h('span', {}, v.hits > 1 ? `said ${v.hits}× ` : '', loveEl(v.love, 'How the comments on this video read, from -1 (negative) to 1 (positive)'),
+        v.tone != null && v.kind === 'spoken' ? h('span', { class: 'love', title: 'Tone of what the creator says, from -1 to 1' }, ` tone ${v.tone.toFixed(2)}`) : null),
     });
     if (v.label) el.classList.add('is-flag');
     const frame = el.querySelector('.u-receipt-frame');
@@ -2022,14 +2104,16 @@
       if (wantsPlayer(e) && v.id) { e.preventDefault(); openPlayer(v.id, frame.querySelector('img'), { start, flag: v.label || null }); }
     });
     if (!q) {
-      el.querySelector('.u-receipt-body').insertBefore(v.kind === 'tagged' && v.caption
+      el.querySelector('.u-receipt-body').insertBefore(v.kind === 'seen'
+        ? h('p', { class: 'no-quote seen-note' }, 'Seen, not said: the product is on camera, with no mention in speech, caption or on-screen text.', v.caption ? h('span', { class: 'cap-line', dir: 'auto' }, ` Caption: ${v.caption.slice(0, 140)}`) : null)
+        : v.kind === 'tagged' && v.caption
         ? h('p', { class: 'no-quote' }, 'Not said on camera. In the caption: ', h('span', { class: 'cap-line', dir: 'auto' }, v.caption))
         : h('p', { class: 'no-quote' }, 'Oriane matched this video by fuzzy search; there is no exact quote to show.'), el.querySelector('.u-receipt-meta'));
     }
     return el;
   }
 
-  const AR_PLATFORM = { instagram: 'إنستغرام', tiktok: 'تيك توك' };
+  const AR_PLATFORM = { instagram: 'إنستغرام', tiktok: 'تيك توك', youtube: 'يوتيوب' };
   const dateAr = (iso) => (iso ? new Date(iso).toLocaleDateString('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
   // English drafts name the brand in Latin script, Arabic drafts in Arabic script, using whichever spellings the search has.
   const brandName = (search, arabic) => [search.brand, ...(search.params.variants || [])].find((n) => ARABIC.test(n) === arabic) || search.brand;
@@ -2484,6 +2568,16 @@
       form.requestSubmit();
     });
   }
+  function setContact(on) { $('#contactable').checked = on; $('#contactable').dispatchEvent(new Event('change')); }
+  $('#contactable').addEventListener('change', (e) => {
+    state.contactOnly = e.target.checked;
+    state.showAll = false;
+    if (!state.data) return;
+    const list = visibleCreators();
+    if (!list.some((c) => key(c) === state.selected)) state.selected = key(list[0]);
+    renderBoard();
+    renderDetail();
+  });
   $('#untapped').addEventListener('change', (e) => {
     state.untappedOnly = e.target.checked;
     state.showAll = false;

@@ -4,6 +4,8 @@
 
 Env (or ../.env): ORIANE_API_KEY, DATABASE_URL (default postgresql:///unprompted), HOST, PORT.
 """
+import base64
+import hashlib
 import json
 import math
 import mimetypes
@@ -38,7 +40,12 @@ if (ROOT / ".env").exists():
             os.environ.setdefault(key.strip(), val.strip().strip("\"'"))
 
 ORIANE_URL = "https://connect.oriane.xyz/rest/%s/search"
+ORIANE_ASSETS_URL = "https://connect.oriane.xyz/rest/assets"
 ORIANE_COST = {"contents": 40, "profiles": 30}
+PLATFORMS = ("instagram", "tiktok", "youtube")
+ORGANIC = ("spoken", "tagged", "onscreen", "seen")   # unpaid mention kinds; "seen" = on camera with no textual trace
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
+PENDING_IMAGES = {}   # sha256 -> (media type, base64) for uploads awaiting their Oriane asset
 LANGS = {
     "en": ["en", "eng"], "fr": ["fr", "fra", "fre"], "es": ["es", "spa"],
     "pt": ["pt", "por"], "it": ["it", "ita"], "de": ["de", "deu", "ger"],
@@ -113,6 +120,12 @@ CREATE TABLE IF NOT EXISTS oriane_calls (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS oriane_calls_created ON oriane_calls (created_at);
+ALTER TABLE mentions ADD COLUMN IF NOT EXISTS channels jsonb;  -- Oriane matchedQueries: spoken | caption | onscreen | visual
+CREATE TABLE IF NOT EXISTS visual_assets (
+  hash       text PRIMARY KEY,     -- sha256 of the description or the image bytes
+  asset_id   text NOT NULL,        -- Oriane asset used by visualSimilarity
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 """
 
 VIDEO_UPSERT = """
@@ -127,16 +140,20 @@ SELECT v.platform, v.handle,
        max(v.raw->>'profilePictureUrl') AS pfp,
        coalesce(bool_or((v.raw->>'profileVerified')::bool), false) AS verified,
        max((v.raw->>'profileFollowersCount')::bigint) AS followers,
-       count(*) FILTER (WHERE m.kind IN ('spoken', 'tagged')) AS organic,
+       count(*) FILTER (WHERE m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')) AS organic,
        count(*) FILTER (WHERE m.kind = 'spoken') AS spoken,
        count(*) FILTER (WHERE m.kind = 'sponsored') AS sponsored,
-       coalesce(sum(v.views) FILTER (WHERE m.kind IN ('spoken', 'tagged')), 0)::bigint AS views,
-       avg((v.raw->>'engagementRatePerViews')::float) FILTER (WHERE m.kind IN ('spoken', 'tagged')) AS er,
+       count(*) FILTER (WHERE m.kind = 'seen') AS seen,
+       count(*) FILTER (WHERE m.kind = 'onscreen') AS onscreen,
+       coalesce(sum(v.views) FILTER (WHERE m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')), 0)::bigint AS views,
+       avg((v.raw->>'engagementRatePerViews')::float) FILTER (WHERE m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')) AS er,
+       avg((v.raw->>'engagementRatePerFollowers')::float) FILTER (WHERE m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')) AS erf,
+       avg((v.raw->>'viewsRatePerFollowers')::float) FILTER (WHERE m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')) AS vrf,
        array_agg(v.id ORDER BY v.views DESC) AS "videoIds"
 FROM mentions m JOIN videos v ON v.id = m.video_id
 WHERE m.search_id = %s AND m.kind <> 'owned'
 GROUP BY v.platform, v.handle
-HAVING count(*) FILTER (WHERE m.kind IN ('spoken', 'tagged')) > 0
+HAVING count(*) FILTER (WHERE m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')) > 0
 """
 
 DISCLOSURE_TAGS = {"ad", "ads", "sponsored", "sponsor", "partner", "partnership", "paidpartnership",
@@ -336,25 +353,75 @@ def classify(raw, brand, variants, about=()):
     return kind, hits, q
 
 
-def score(organic, spoken, views, er):
-    """0-100 advocate score. ponytail: hand-tuned linear blend; fit weights to campaign outcomes later."""
+def score(organic, spoken, views, er, erf=None, vrf=None, love=None):
+    """0-100 advocate score. ponytail: hand-tuned linear blend; fit weights to campaign outcomes later.
+
+    erf / vrf: engagement and views per follower (percentages), used when Oriane has them: they compare creators of
+    different sizes better than per-view rates. love: audience sentiment on the organic mentions (-1..1), worth up to
+    10 points either way."""
+    reach = min(math.log10(views + 1) / 6, 1)                     # 1M organic views = max
+    if vrf is not None:
+        reach = 0.75 * reach + 0.25 * min(vrf / 100, 1)           # views equal to the whole following = max
     parts = {
         "loyalty": round(min(organic, 3) / 3 * 40),               # 3+ unprompted videos = max
-        "reach": round(min(math.log10(views + 1) / 6, 1) * 30),   # 1M organic views = max
-        "engagement": round(min((er or 0) / 8, 1) * 20),          # er is a percentage; 8% per view = max
+        "reach": round(reach * 30),
+        "engagement": round((min(erf / 5, 1) if erf is not None else min((er or 0) / 8, 1)) * 20),  # 5% per follower, or 8% per view
         "spoken": 10 if spoken else 0,                             # said it on camera, not just tagged
+        "love": round(max(-1, min(love or 0, 1)) * 10),            # the audience's reaction in the comments
     }
-    return {**parts, "total": sum(parts.values())}
+    return {**parts, "total": max(0, min(100, sum(parts.values())))}
 
 
 def post_url(raw):
     if raw["platform"] == "tiktok":
         return "https://www.tiktok.com/@%s/video/%s" % (quote(raw["profileHandle"]), quote(raw["platformId"]))
+    if raw["platform"] == "youtube":
+        return ("https://www.youtube.com/shorts/%s" if raw.get("platformType") == "short"
+                else "https://www.youtube.com/watch?v=%s") % quote(raw["platformId"])
     return "https://www.instagram.com/p/%s/" % quote(raw["platformId"])
 
 
 def profile_url(platform, handle):
-    return ("https://www.tiktok.com/@%s" if platform == "tiktok" else "https://www.instagram.com/%s/") % quote(handle)
+    return {"tiktok": "https://www.tiktok.com/@%s", "youtube": "https://www.youtube.com/@%s"}.get(
+        platform, "https://www.instagram.com/%s/") % quote(handle)
+
+
+COUNTRIES = {"uae": "AE", "united arab emirates": "AE", "emirates": "AE", "saudi": "SA", "saudi arabia": "SA", "ksa": "SA",
+             "usa": "US", "united states": "US", "america": "US", "uk": "GB", "united kingdom": "GB", "england": "GB",
+             "canada": "CA", "france": "FR", "germany": "DE", "spain": "ES", "italy": "IT", "india": "IN", "brazil": "BR",
+             "egypt": "EG", "kuwait": "KW", "qatar": "QA", "bahrain": "BH", "oman": "OM", "australia": "AU", "mexico": "MX",
+             "indonesia": "ID", "turkey": "TR", "netherlands": "NL", "japan": "JP", "portugal": "PT"}
+
+
+def parse_visual(body):
+    """The product's look, as search params: {"look": description} and/or {"image": sha256}. An uploaded image waits in
+    PENDING_IMAGES until the search creates its Oriane asset."""
+    out = {}
+    look = " ".join(str(body.get("look") or "").split())
+    if look:
+        if len(look) > 300:
+            raise ApiError(400, "Describe the product in under 300 characters.")
+        out["look"] = look
+    image = body.get("image")
+    if isinstance(image, dict) and image.get("base64"):
+        media_type, b64 = image.get("mediaType"), str(image["base64"])
+        if "," in b64[:80]:                                    # a data: URL
+            head, b64 = b64.split(",", 1)
+            media_type = head[5:].split(";")[0] or media_type
+        try:
+            data = base64.b64decode(b64, validate=True)
+        except ValueError:
+            raise ApiError(400, "That image couldn't be read. Use a JPEG, PNG or WebP.")
+        if media_type not in IMAGE_TYPES or not data or len(data) > 6_000_000:
+            raise ApiError(400, "Upload a JPEG, PNG or WebP image under 6 MB.")
+        digest_ = hashlib.sha256(data).hexdigest()
+        PENDING_IMAGES[digest_] = (media_type, b64)
+        while len(PENDING_IMAGES) > 20:
+            PENDING_IMAGES.pop(next(iter(PENDING_IMAGES)))
+        out["image"] = digest_
+    elif isinstance(image, str) and re.fullmatch(r"[0-9a-f]{64}", image):   # a reopened search's upload, already an asset
+        out["image"] = image
+    return out
 
 
 def parse(body):
@@ -385,7 +452,7 @@ def parse(body):
         if re.search(r"[^\W\d_]", term):
             about_terms.append(term)
     platform, lang, days = body.get("platform", "all"), body.get("lang", "any"), body.get("days", 365)
-    if platform not in ("all", "instagram", "tiktok") or lang not in ("any", *LANGS) or days not in (30, 90, 365, 0):
+    if platform not in ("all", *PLATFORMS) or lang not in ("any", *LANGS) or days not in (30, 90, 365, 0):
         raise ApiError(400, "Invalid filter value.")
 
     # Fuzzy multi-word search matches loosely ("Al Ain water" pulled 72K videos about water), so multi-word
@@ -407,7 +474,110 @@ def parse(body):
     params = {"variants": variants, "platform": platform, "lang": lang, "days": days, "match": 2}
     if about_terms:
         params["about"] = list(dict.fromkeys(about_terms))[:5]
+    # Optional extras; absent keys keep older searches' params (and their 15-minute cache) unchanged.
+    params.update(parse_visual(body))
+    if body.get("emailOnly"):                      # outreach-ready: the creator has a public email
+        filters["hasProfileEmails"] = True
+        params["emailOnly"] = True
+    country, city = (" ".join(str(body.get(k) or "").split())[:60] for k in ("country", "city"))
+    if country:
+        code = COUNTRIES.get(country.lower(), country.upper() if re.fullmatch(r"[A-Za-z]{2}", country) else None)
+        if code:
+            filters["locationCountryCode"] = {"includes": [code]}
+        else:
+            filters["locationCountry"] = {"includesFuzzy": {"values": [country]}}
+        params["country"] = code or country
+    if city:
+        filters["locationCity"] = {"includesFuzzy": {"values": [city]}}
+        params["city"] = city
     return brand, variants, filters, params
+
+
+def channel_query(brand, variants, filters, assets=()):
+    """Oriane query for a brand search: the shared filters AND any one channel. Each channel is a named branch, so
+    every result's matchedQueries says where the brand showed up: spoken, caption, onscreen, visual."""
+    shared = {k: v for k, v in filters.items() if k != "transcript"}
+    terms = [brand, *variants]
+    branches = [
+        {"name": "spoken", "operator": "and", "filters": {"transcript": filters["transcript"]}},
+        {"name": "caption", "operator": "and", "filters": {"caption": {"includesExactly": {"values": terms}}}},
+        {"name": "onscreen", "operator": "and", "filters": {"onScreenText": {"includesExactly": {"values": terms}}}},
+    ]
+    if assets:
+        branches.append({"name": "visual", "operator": "and", "filters": {"visualSimilarity": {"includes": {
+            "values": [{"assetId": a, "minScore": score_} for a, score_ in assets]}}}})
+    query = {"operator": "and", "queries": [{"operator": "or", "queries": branches}]}
+    if shared:
+        query["filters"] = shared
+    return query
+
+
+def oriane_post(url, body, timeout=45):
+    """POST to Oriane; returns the decoded JSON, or raises ApiError with a message fit for the user."""
+    key = os.environ.get("ORIANE_API_KEY")
+    if not key:
+        raise ApiError(500, "ORIANE_API_KEY is not set.")
+    req = request.Request(url, data=json.dumps(body).encode(), method="POST",
+                          headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
+    try:
+        with request.urlopen(req, timeout=timeout) as res:
+            return json.load(res)
+    except error.HTTPError as e:
+        if e.code == 416:  # offset past the last result
+            return EMPTY_PAGE
+        try:
+            msg = json.loads(e.read())["error"]["message"]
+        except (ValueError, KeyError, TypeError):
+            msg = e.reason
+        if e.code in (401, 402, 403):  # key or wallet problem: ours to fix, not the user's
+            print("oriane auth/billing error %s: %s" % (e.code, msg), file=sys.stderr)
+            raise ApiError(503, "Scanning is paused on our side for a moment (data provider). Nothing was taken from your quota; try again shortly.")
+        raise ApiError(502, "Oriane returned %s: %s" % (e.code, msg))
+    except OSError as e:
+        raise ApiError(502, "Can't reach Oriane (%s)." % e)
+
+
+def visual_assets(params):
+    """[(Oriane asset id, minimum similarity)] for a search's product look, creating each asset once (cached by hash)."""
+    wanted = []
+    if params.get("look"):
+        text = params["look"]
+        wanted.append((hashlib.sha256(("text:" + text.lower()).encode()).hexdigest(), {"type": "text", "text": text},
+                       float(os.environ.get("VISUAL_MIN_SCORE_TEXT", "0.3"))))
+    if params.get("image"):
+        media_type, b64 = PENDING_IMAGES.get(params["image"], (None, None))
+        wanted.append((params["image"], b64 and {"type": "image", "image": {"type": "base64", "mediaType": media_type, "base64": b64}},
+                       float(os.environ.get("VISUAL_MIN_SCORE_IMAGE", "0.5"))))
+    out = []
+    for digest_, body, min_score in wanted:
+        with connect() as db:
+            row = db.execute("SELECT asset_id FROM visual_assets WHERE hash = %s", (digest_,)).fetchone()
+        if not row and body:
+            asset_id = oriane_post(ORIANE_ASSETS_URL, body)["data"]["id"]
+            with connect() as db:
+                db.execute("INSERT INTO visual_assets (hash, asset_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (digest_, asset_id))
+            row = {"asset_id": asset_id}
+        if row:
+            out.append((row["asset_id"], min_score))
+        PENDING_IMAGES.pop(digest_, None)
+    return out
+
+
+def flatten(r):
+    """Oriane keeps a video's transcript, frames and on-screen text under media[]; lift them to the top level, where
+    the rest of the code reads them. Results that already have them there (fixtures, older rows) pass through."""
+    media = [m for m in r.get("media") or [] if isinstance(m, dict)]
+    if not media:
+        return r
+    main = next((m for m in media if m.get("transcript")), media[0])
+    for k in ("transcript", "transcriptChunks", "transcriptLanguage", "frames", "duration",
+              "transcriptSentimentPolarity", "transcriptSentimentPolarityConfidence"):
+        if r.get(k) is None and main.get(k) is not None:
+            r[k] = main[k]
+    if r.get("onScreenText") is None:
+        r["onScreenText"] = list(dict.fromkeys(t for m in media for t in m.get("onScreenText") or [] if isinstance(t, str)))
+    r.pop("media", None)
+    return r
 
 
 EMPTY_PAGE = {"data": {"results": [], "aggregations": {"totalViewsCount": 0}}, "metadata": {}}
@@ -429,30 +599,16 @@ def record_oriane_call(index):
 
 
 def oriane(filters, limit=100, sort="transcriptRelevance", offset=0, index="contents"):
-    key = os.environ.get("ORIANE_API_KEY")
-    if not key:
+    """One Oriane search page. filters: flat field filters, all required; or a full nested query tree (channel_query)."""
+    if not os.environ.get("ORIANE_API_KEY"):
         raise ApiError(500, "ORIANE_API_KEY is not set.")
-    req = request.Request(
-        "%s?projection=full&sort=%s&limit=%d&offset=%d" % (ORIANE_URL % index, sort, limit, offset),
-        data=json.dumps({"operator": "and", "filters": filters}).encode(), method="POST",
-        headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
     record_oriane_call(index)
-    try:
-        with request.urlopen(req, timeout=45) as res:
-            return json.load(res)
-    except error.HTTPError as e:
-        if e.code == 416:  # offset past the last result
-            return EMPTY_PAGE
-        try:
-            msg = json.loads(e.read())["error"]["message"]
-        except (ValueError, KeyError, TypeError):
-            msg = e.reason
-        if e.code in (401, 402, 403):  # key or wallet problem: ours to fix, not the user's
-            print("oriane auth/billing error %s: %s" % (e.code, msg), file=sys.stderr)
-            raise ApiError(503, "Scanning is paused on our side for a moment (data provider). Nothing was taken from your quota; try again shortly.")
-        raise ApiError(502, "Oriane returned %s: %s" % (e.code, msg))
-    except OSError as e:
-        raise ApiError(502, "Can't reach Oriane (%s)." % e)
+    data = oriane_post("%s?projection=full&sort=%s&limit=%d&offset=%d" % (ORIANE_URL % index, sort, limit, offset),
+                       filters if "operator" in filters else {"operator": "and", "filters": filters})
+    if index == "contents":
+        for r in (data.get("data") or {}).get("results") or []:
+            flatten(r)
+    return data
 
 
 def connect():
@@ -471,17 +627,46 @@ def new_search(brand, params, data, user_id=None):
             (brand, Jsonb(params), total, data["data"]["aggregations"]["totalViewsCount"], user_id)).fetchone()["id"]
 
 
+def on_screen_quote(raw, rx):
+    """Evidence from text in the frame: the matching on-screen text, with the frame it appears in when Oriane has it."""
+    for f in raw.get("frames") or []:
+        for region in f.get("onScreenTextRegions") or []:
+            if rx.search(region.get("text") or ""):
+                q = text_quote(region["text"], rx, f.get("url"))
+                return {**q, "start": f.get("timestampSeconds"), "onScreen": True}
+    for text in raw.get("onScreenText") or []:
+        if rx.search(text):
+            return {**text_quote(text, rx, raw.get("thumbnailMediaUrl")), "onScreen": True}
+    return None
+
+
+def classify_channels(raw, brand, variants, about=()):
+    """classify(), then the two channels it can't see: brand text in the frame ("onscreen", counted like a tag) and a
+    visual match with no textual trace at all ("seen": shown on camera, never said or written)."""
+    kind, hits, q = classify(raw, brand, variants, about)
+    channels = [c for c in raw.get("matchedQueries") or [] if c in ("spoken", "caption", "onscreen", "visual")]
+    if kind == "unverified":
+        shown = on_screen_quote(raw, bounded_mention_re([brand, *variants]))
+        if shown:
+            kind, q = "onscreen", shown
+        elif "visual" in channels:
+            kind = "seen"
+    if kind in ("spoken", "tagged") and not q and "onscreen" in channels:
+        q = on_screen_quote(raw, bounded_mention_re([brand, *variants]))
+    return kind, hits, q, channels
+
+
 def store_results(sid, results, brand, variants, about=()):
     """Store raw videos and their classified mentions for one search."""
     results = list({r["id"]: r for r in results}.values())
     rows = []
     for r in results:
-        kind, hits, q = classify(r, brand, variants, about)
-        rows.append((sid, r["id"], kind, hits, Jsonb(q) if q else None))
+        kind, hits, q, channels = classify_channels(r, brand, variants, about)
+        rows.append((sid, r["id"], kind, hits, Jsonb(q) if q else None, Jsonb(channels)))
     with connect() as db:
         with db.cursor() as cur:
             cur.executemany(VIDEO_UPSERT, [video_row(r) for r in results])
-            cur.executemany("INSERT INTO mentions (search_id, video_id, kind, hits, quote) VALUES (%s, %s, %s, %s, %s)"
+            cur.executemany("INSERT INTO mentions (search_id, video_id, kind, hits, quote, channels) VALUES (%s, %s, %s, %s, %s, %s)"
                             " ON CONFLICT DO NOTHING", rows)
     return len(results)
 
@@ -494,6 +679,10 @@ def recent_search(brand, params, user_id=None):
             " AND user_id IS NOT DISTINCT FROM %s AND created_at > now() - interval '15 minutes'"
             " ORDER BY id DESC LIMIT 1", (brand, Jsonb(params), user_id)).fetchone()
     return row["id"] if row else None
+
+
+SEARCH_LIMIT = max(1, min(100, int(os.environ.get("SEARCH_LIMIT", "100"))))   # Oriane bills per row: lower it to save credits
+VISUAL_LIMIT = max(1, min(100, int(os.environ.get("VISUAL_LIMIT", "30"))))
 
 
 def search_events(brand, variants, filters, params, user=None, progress=True):
@@ -513,9 +702,17 @@ def search_events(brand, variants, filters, params, user=None, progress=True):
                     raise ApiError(402, "You've used your %d free brand searches this week. Pro gets %d." %
                                    (usage["limit"], creator.PLANS["pro"]["brandSearchesPerWeek"]))
                 raise ApiError(402, "Search limit reached (%d per week)." % usage["limit"])
-        data = oriane(filters, 100, "transcriptRelevance", 0)
+        assets = visual_assets(params)
+        query = channel_query(brand, variants, filters, assets)
+        data = oriane(query, SEARCH_LIMIT, "transcriptRelevance", 0)
         results = data["data"]["results"]
-        sid = new_search(brand, params, data if results else EMPTY_PAGE, user_id=user_id)
+        if assets:  # the closest lookalikes rank last by transcript relevance: fetch the top of them by similarity
+            results = results + oriane(query, VISUAL_LIMIT, "visualSimilarity", 0)["data"]["results"]
+        if not results:
+            data = EMPTY_PAGE
+        elif data["data"]["aggregations"].get("totalViewsCount") is None:
+            data["data"]["aggregations"]["totalViewsCount"] = 0
+        sid = new_search(brand, params, data, user_id=user_id)
         if results:
             heard = store_results(sid, results, brand, variants, params.get("about", ()))
             if progress:
@@ -561,6 +758,21 @@ def video_detail(vid, query):
             "lang": raw.get("transcriptLanguage"), "frames": frames, "chunks": chunks}
 
 
+LOVE_CONFIDENCE = 0.15   # below this Oriane has too few comments to call the audience's mood
+
+
+def love_of(raw):
+    """Audience sentiment of one video's comments (-1..1), or None when Oriane has too few comments to tell."""
+    if (raw.get("commentsGlobalSentimentPolarityConfidence") or 0) < LOVE_CONFIDENCE:
+        return None
+    return round(raw.get("commentsGlobalSentimentPolarity") or 0, 2)
+
+
+def place_of(raw):
+    place = [raw.get("locationCity"), raw.get("locationCountry") or raw.get("locationCountryCode")]
+    return ", ".join(dict.fromkeys(p for p in place if p)) or None
+
+
 def check(recent, brand, variants, known=()):
     """Score check from a creator's recent videos: brand safety, performance, brand affinity, moodboard.
 
@@ -585,8 +797,14 @@ def check(recent, brand, variants, known=()):
     cutoff = (date.today() - timedelta(days=30)).isoformat()
     posts_30d = sum(1 for r in recent if (r.get("publishedAt") or "")[:10] >= cutoff)
     median_views, median_er = statistics.median(views), statistics.median(ers) if ers else 0
-    watch = median_views / followers if followers else 0
-    performance = round(min(median_er / 8, 1) * 45 + min(watch / 0.3, 1) * 35 + min(posts_30d / 12, 1) * 20)
+    erfs = [r["engagementRatePerFollowers"] for r in recent if r.get("engagementRatePerFollowers") is not None]
+    vrfs = [r["viewsRatePerFollowers"] for r in recent if r.get("viewsRatePerFollowers") is not None]
+    median_erf = statistics.median(erfs) if erfs else None
+    # Per-follower rates from Oriane when it has them; otherwise the per-view rate and views over followers.
+    watch = statistics.median(vrfs) / 100 if vrfs else median_views / followers if followers else 0
+    engagement = min(median_erf / 5, 1) if median_erf is not None else min(median_er / 8, 1)
+    performance = round(engagement * 45 + min(watch / 0.3, 1) * 35 + min(posts_30d / 12, 1) * 20)
+    loves = [r["commentsGlobalSentimentPolarity"] for r in recent if (r.get("commentsGlobalSentimentPolarityConfidence") or 0) >= LOVE_CONFIDENCE]
 
     brand_rx = mention_re([brand, *variants])
     recent_ids = {r["id"] for r in recent if brand_rx.search(" ".join(
@@ -602,7 +820,8 @@ def check(recent, brand, variants, known=()):
         "total": total, "verdict": verdict, "videos": len(recent), "window": [dates[0], dates[-1]] if dates else None,
         "safety": {"score": safety, "flagged": len({f["url"] for f in flags}), "categories": dict(lost), "flags": flags[:6]},
         "performance": {"score": performance, "medianViews": median_views, "medianEr": median_er, "watchRate": watch,
-                        "posts30d": posts_30d, "followers": followers},
+                        "medianErFollowers": median_erf, "posts30d": posts_30d, "followers": followers,
+                        "audienceLove": round(statistics.mean(loves), 2) if loves else None},
         "affinity": {"score": affinity, "mentions": mentions, "recent": len(recent_ids)},
         "moodboard": {
             "frames": [{"id": r["id"], "image": r.get("thumbnailMediaUrl") or nearest_frame(r, (r.get("duration") or 0) / 2),
@@ -616,7 +835,7 @@ def check(recent, brand, variants, known=()):
 def run_check(body, user):
     """Score-check a creator, using the global 24h cache unless a Pro user requests a fresh result."""
     platform, handle = body.get("platform"), str(body.get("handle", ""))
-    if platform not in ("instagram", "tiktok") or not HANDLE_RE.fullmatch(handle):
+    if platform not in PLATFORMS or not HANDLE_RE.fullmatch(handle):
         raise ApiError(400, "Invalid creator.")
     brand, variants, _, _ = parse({"brand": body.get("brand"), "variants": body.get("variants", "")})
     with connect() as db:
@@ -626,7 +845,7 @@ def run_check(body, user):
             (platform, handle, brand)).fetchone()
         known = [r["video_id"] for r in db.execute(
             "SELECT DISTINCT m.video_id FROM mentions m JOIN videos v ON v.id = m.video_id JOIN searches s ON s.id = m.search_id"
-            " WHERE v.platform = %s AND v.handle = %s AND lower(s.brand) = lower(%s) AND m.kind IN ('spoken', 'tagged')",
+            " WHERE v.platform = %s AND v.handle = %s AND lower(s.brand) = lower(%s) AND m.kind IN ('spoken', 'tagged', 'onscreen', 'seen')",
             (platform, handle, brand)).fetchall()]
     fresh = bool(body.get("fresh")) and user["plan"] == "pro"
     if cached and not fresh:
@@ -659,7 +878,7 @@ def load(sid):
         if not search:
             raise ApiError(404, "Search not found.")
         rows = db.execute(
-            "SELECT v.raw, m.kind, m.hits, m.quote FROM mentions m JOIN videos v ON v.id = m.video_id"
+            "SELECT v.raw, m.kind, m.hits, m.quote, m.channels FROM mentions m JOIN videos v ON v.id = m.video_id"
             " WHERE m.search_id = %s ORDER BY v.views DESC", (sid,)).fetchall()
         creators = db.execute(CREATORS_SQL, (sid,)).fetchall()
         checks = db.execute(
@@ -671,10 +890,28 @@ def load(sid):
         "views": r["raw"].get("viewsCount") or 0, "er": r["raw"].get("engagementRatePerViews"),
         "publishedAt": r["raw"].get("publishedAt"), "caption": (r["raw"].get("caption") or "")[:280],
         "lang": r["raw"].get("transcriptLanguage"), "kind": r["kind"], "hits": r["hits"], "quote": r["quote"],
+        "channels": r["channels"] or [], "love": love_of(r["raw"]),
+        "loveConfidence": r["raw"].get("commentsGlobalSentimentPolarityConfidence"),
+        "tone": r["raw"].get("transcriptSentimentPolarity"),
+        "erf": r["raw"].get("engagementRatePerFollowers"), "vrf": r["raw"].get("viewsRatePerFollowers"),
+        "emails": r["raw"].get("profileEmails") or [], "location": place_of(r["raw"]),
+        "title": r["raw"].get("title"), "type": r["raw"].get("platformType"),
     } for r in rows]
+    by_creator = {}
+    for r in rows:
+        if r["kind"] != "owned":
+            by_creator.setdefault((r["raw"]["platform"], r["raw"]["profileHandle"]), []).append(r)
     for c in creators:
+        mine = by_creator.get((c["platform"], c["handle"]), [])
+        # Audience love: how the comments on this creator's unpaid mentions read, weighted by Oriane's confidence.
+        loved = [(love_of(r["raw"]), r["raw"].get("commentsGlobalSentimentPolarityConfidence") or 0)
+                 for r in mine if r["kind"] in ORGANIC and love_of(r["raw"]) is not None]
+        c["love"] = round(sum(p * w for p, w in loved) / sum(w for _, w in loved), 2) if loved else None
+        c["emails"] = list(dict.fromkeys(e for r in mine for e in r["raw"].get("profileEmails") or []))[:3]
+        c["location"] = next((place_of(r["raw"]) for r in mine if place_of(r["raw"])), None)
+        c["bio"] = next((r["raw"].get("profileBio") for r in mine if r["raw"].get("profileBio")), None)
         c["profileUrl"] = profile_url(c["platform"], c["handle"])
-        c["score"] = score(c["organic"], c["spoken"], c["views"], c["er"])
+        c["score"] = score(c["organic"], c["spoken"], c["views"], c["er"], c["erf"], c["vrf"], c["love"])
     creators.sort(key=lambda c: (-c["score"]["total"], -c["views"]))
     return {"search": search, "videos": videos, "creators": creators,
             "checks": {"%s:%s" % (c["platform"], c["handle"]): {**c["result"], "createdAt": c["createdAt"]} for c in checks}}
@@ -693,7 +930,7 @@ def showcase():
     if hit and time.time() - hit[0] < 600:
         return hit[1]
     data = load(int(sid))
-    said = [v for v in data["videos"] if v["kind"] in ("spoken", "tagged") and v["quote"]]
+    said = [v for v in data["videos"] if v["kind"] in ("spoken", "tagged") and v["quote"] and not v["quote"].get("onScreen")]
     said.sort(key=lambda v: (v["kind"] != "spoken", -(v["views"] or 0)))
     out = {"brand": data["search"]["brand"], "searchedAt": data["search"]["createdAt"], "analyzed": len(data["videos"]),
            "creators": len(data["creators"]), "spokenOnly": sum(v["kind"] == "spoken" for v in data["videos"]),
@@ -940,7 +1177,7 @@ class Handler(SimpleHTTPRequestHandler):
 
         def handle():
             try:
-                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 10000)) or b"{}")
+                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 9_000_000)) or b"{}")
             except ValueError:
                 raise ApiError(400, "Invalid JSON.")
             return route(body, require_brand_user(self.headers))
