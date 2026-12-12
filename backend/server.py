@@ -6,6 +6,7 @@ Env (or ../.env): ORIANE_API_KEY, DATABASE_URL (default postgresql:///unprompted
 """
 import base64
 import hashlib
+import hmac
 import json
 import math
 import mimetypes
@@ -1041,8 +1042,21 @@ class Handler(SimpleHTTPRequestHandler):
             self.api(not_found)
         return True
 
+    def _public_mcp_gate(self, method):
+        """With MCP_PUBLIC_KEY set this instance serves only POST /mcp/<key> (for a public tunnel). True when answered."""
+        key = os.environ.get("MCP_PUBLIC_KEY")
+        if not key:
+            return False
+        if method == "POST" and hmac.compare_digest(urlparse(self.path).path.rstrip("/"), "/mcp/" + key):
+            self.path = "/mcp"
+            return False
+        self.send_response(405 if method == "GET" and urlparse(self.path).path.startswith("/mcp/") else 404)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return True
+
     def do_GET(self):
-        if self._waitlist_gate("GET"):
+        if self._public_mcp_gate("GET") or self._waitlist_gate("GET"):
             return
         url = urlparse(self.path)
         path = url.path
@@ -1163,12 +1177,12 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_HEAD(self):
-        if self._waitlist_gate("HEAD"):
+        if self._public_mcp_gate("HEAD") or self._waitlist_gate("HEAD"):
             return
         super().do_HEAD()
 
     def do_POST(self):
-        if self._waitlist_gate("POST"):
+        if self._public_mcp_gate("POST") or self._waitlist_gate("POST"):
             return
         routes = {"/api/searches": run_search, "/api/checks": run_check,
                   "/api/searches/stream": lambda body, user: Stream(search_events(*parse(body), user=user))}
