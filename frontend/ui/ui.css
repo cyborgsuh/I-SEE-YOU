@@ -528,6 +528,7 @@ html[data-u-signed-in] .u-signed-out-only { display: none; }
   .u-bar-link:hover, .u-bar-link[aria-current="page"] { color: var(--text); }
   .u-appnav { display: inline-flex; align-items: center; gap: 2px; flex: none; }
   .u-appnav[hidden] { display: none; }
+  .u-appnav.creators-sub { margin: 0 0 var(--s-4) -10px; }
   .u-appnav .u-bar-link { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding-inline: 10px; border-radius: var(--r-pill); }
   .u-appnav .u-bar-link:hover { background: var(--surface-2); }
   .u-appnav .u-bar-link[aria-current="page"] { color: var(--text); background: var(--surface-2); }

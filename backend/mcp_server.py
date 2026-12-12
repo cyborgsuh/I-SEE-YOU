@@ -404,7 +404,7 @@ def endpoint(handler):
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unprompted MCP</title>
-<link rel="stylesheet" href="/ui/ui.css?v=10">
+<link rel="stylesheet" href="/ui/ui.css?v=11">
 <script src="/ui/ui.js?v=9"></script>
 <style>
   body { margin: 0; background: var(--bg, #fff); color: var(--text, #151515); font: 400 1rem/1.55 var(--sans, system-ui, sans-serif); }

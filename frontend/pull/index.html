@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pull a creator · Unprompted</title>
-<link rel="stylesheet" href="/ui/ui.css?v=10">
-<script src="/ui/ui.js?v=8"></script>
+<link rel="stylesheet" href="/ui/ui.css?v=11">
+<script src="/ui/ui.js?v=9"></script>
 <style>
 @layer page {
   .pull { padding-block: var(--s-8, 48px) 96px; display: grid; gap: 40px; }
@@ -68,12 +68,14 @@
 <body class="u-stage">
 <header class="u-bar">
   <a class="u-logo" href="/">Un<mark>prompted</mark></a>
+  <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
   <span class="u-grow"></span>
   <span data-u-theme-toggle></span>
 </header>
 
 <main class="u-container pull">
   <section class="pull-hero">
+    <nav class="u-appnav creators-sub" aria-label="Creators"><a class="u-bar-link" href="/leaderboard">Leaderboard</a><a class="u-bar-link" href="/pull" aria-current="page">Check a creator</a></nav>
     <div class="u-eyebrow">Pull a creator</div>
     <h1 class="u-h1">Paste a handle. See what they say and show on camera.</h1>
     <p class="u-lead">Oriane fetches the creator's latest videos, live if it has to. We read every transcript and frame for brands, then score-check them for yours.</p>

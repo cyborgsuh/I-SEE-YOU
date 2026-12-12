@@ -509,7 +509,7 @@ def test_sample_api_is_anonymized_and_does_not_call_oriane(base, monkeypatch):
 
 def test_frontend_routes(base):
     status, html = call(base, "GET", "/")
-    assert status == 200 and b"Receipts by Unprompted" in html
+    assert status == 200 and b"<title>Unprompted</title>" in html
     status, html = call(base, "GET", "/brands/")
     assert status == 200 and b"<title>Unprompted</title>" in html and b"Watch this search, get a weekly report." in html
     assert b"Saved, but we couldn't send the confirmation email right now. Try again in a few minutes." in html
