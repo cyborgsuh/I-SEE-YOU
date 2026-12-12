@@ -1056,6 +1056,8 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/healthz":
             self.healthz()
             return
+        if path in ("/mcp", "/mcp/"):
+            return mcp_server.get(self)
         if RETIRED_PAGES.fullmatch(path):
             self.send_response(302)
             self.send_header("Location", "/")
@@ -1161,6 +1163,8 @@ class Handler(SimpleHTTPRequestHandler):
         routes = {"/api/searches": run_search, "/api/checks": run_check,
                   "/api/searches/stream": lambda body, user: Stream(search_events(*parse(body), user=user))}
         route = routes.get(urlparse(self.path).path)
+        if urlparse(self.path).path in ("/mcp", "/mcp/"):
+            return mcp_server.post(self)
         if urlparse(self.path).path == "/api/me/roles":
             return self.api(lambda: creator.roles_route(self))
         if self.path.startswith("/api/creators/"):
@@ -1266,6 +1270,7 @@ import packaging  # noqa: E402
 import ops  # noqa: E402
 import coverage  # noqa: E402
 import waitlist  # noqa: E402
+import mcp_server  # noqa: E402
 
 
 def init_db():
