@@ -537,7 +537,12 @@
   function renderAppNav() {
     if (!appNavUser) return;
     const path = location.pathname.replace(/\/+$/, '') || '/';
-    const links = [{ label: 'Search', href: '/', current: path === '/' || path === '/brands' }];
+    const links = [
+      { label: 'Search', href: '/', current: path === '/' || path === '/brands' },
+      { label: 'Compare', href: '/compare', current: path === '/compare' },
+      { label: 'Creators', href: '/leaderboard', current: path === '/leaderboard' || path === '/pull' },
+      { label: 'Agent', href: '/mcp', current: path === '/mcp' },
+    ];
     for (const nav of $$('[data-u-appnav]')) {
       nav.replaceChildren(...links.map(({ label, href, current }) => h('a', {
         class: 'u-bar-link', href, 'aria-current': current ? 'page' : null,

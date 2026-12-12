@@ -405,6 +405,7 @@ PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unprompted MCP</title>
 <link rel="stylesheet" href="/ui/ui.css?v=10">
+<script src="/ui/ui.js?v=9"></script>
 <style>
   body { margin: 0; background: var(--bg, #fff); color: var(--text, #151515); font: 400 1rem/1.55 var(--sans, system-ui, sans-serif); }
   main { max-width: 860px; margin: 0 auto; padding: 48px 24px 96px; }
@@ -433,7 +434,7 @@ PAGE = """<!doctype html>
   .cost.free { background: var(--highlight, #d4f05a); color: var(--on-highlight, #173a2d); border-color: transparent; }
   .args { margin: 0; color: var(--text-2, #666); font: 400 0.8125rem var(--mono, ui-monospace, monospace); }
 </style></head><body>
-<header class="u-bar"><a class="u-logo" href="/">Un<mark>prompted</mark></a></header>
+<header class="u-bar"><a class="u-logo" href="/">Un<mark>prompted</mark></a><nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav></header>
 <main>
 <span class="eyebrow">Unprompted for agents</span>
 <h1>Everything the app does, as MCP tools</h1>
