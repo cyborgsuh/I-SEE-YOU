@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare · Unprompted</title>
+<meta name="description" content="Share of voice against your rivals, and the creators to win over.">
+<link rel="stylesheet" href="/ui/ui.css?v=10">
+<link rel="stylesheet" href="/compare/compare.css?v=1">
+<script src="/ui/ui.js?v=8"></script>
+</head>
+<body>
+<header class="u-bar">
+  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
+  <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
+  <span class="grow"></span>
+  <span data-u-theme-toggle></span>
+</header>
+
+<main class="page">
+  <section class="intro">
+    <p class="u-eyebrow">Compare</p>
+    <h1 class="u-h1">Share of voice, side by side</h1>
+    <p class="u-lead">Your brand against up to three rivals: who gets said on camera, how far it travels, how the audience reacts and where. Then the creators who talk about a rival and have never mentioned you.</p>
+  </section>
+
+  <form id="form" class="u-card u-card-pad setup" autocomplete="off">
+    <div class="setup-fields">
+      <div class="u-field"><label class="u-label" for="brand">Your brand</label>
+        <input id="brand" name="brand" class="u-input" required minlength="2" maxlength="60" placeholder="e.g. Talabat" dir="auto"></div>
+      <div class="u-field"><label class="u-label" for="rival1">Rival</label>
+        <input id="rival1" name="rival" class="u-input" required minlength="2" maxlength="60" dir="auto"></div>
+      <div class="u-field"><label class="u-label" for="rival2">Rival <span class="u-muted">(optional)</span></label>
+        <input id="rival2" name="rival" class="u-input" maxlength="60" dir="auto"></div>
+      <div class="u-field"><label class="u-label" for="rival3">Rival <span class="u-muted">(optional)</span></label>
+        <input id="rival3" name="rival" class="u-input" maxlength="60" dir="auto"></div>
+      <div class="u-field"><label class="u-label" for="country">Market <span class="u-muted">(optional)</span></label>
+        <input id="country" name="country" class="u-input" maxlength="60" placeholder="Country, e.g. UAE"></div>
+      <button id="go" class="u-btn u-btn-primary" type="submit">Compare</button>
+    </div>
+    <p id="setup-hint" class="u-hint"></p>
+    <ul id="progress" class="progress" aria-live="polite" hidden></ul>
+  </form>
+
+  <section id="saved" class="saved" aria-labelledby="saved-h" hidden>
+    <h2 id="saved-h" class="section-h">Saved comparisons</h2>
+    <div id="saved-list" class="saved-list"></div>
+  </section>
+
+  <div id="result" hidden>
+    <section class="block" aria-labelledby="board-h">
+      <div class="block-head">
+        <h2 id="board-h" class="u-h2"></h2>
+        <p id="board-sub" class="u-muted"></p>
+      </div>
+      <div id="sources" class="sources" aria-label="Where each brand's data came from"></div>
+      <div class="u-table-wrap board-wrap"><table id="board" class="u-table board"></table></div>
+      <p id="board-note" class="note"></p>
+    </section>
+
+    <section class="block" aria-labelledby="places-h">
+      <div class="block-head row">
+        <h2 id="places-h" class="u-h2">Where it's said</h2>
+        <div class="u-seg" data-u-seg role="radiogroup" aria-label="Split by">
+          <label><input type="radio" name="place" value="cities" checked>City</label>
+          <label><input type="radio" name="place" value="countries">Country</label>
+        </div>
+      </div>
+      <div id="places" class="places"></div>
+      <p id="places-note" class="note"></p>
+    </section>
+
+    <section class="block" aria-labelledby="steal-h">
+      <div class="block-head">
+        <h2 id="steal-h" class="u-h2">Steal list</h2>
+        <p id="steal-sub" class="u-muted"></p>
+      </div>
+      <div id="steal" class="steal"></div>
+    </section>
+  </div>
+
+  <div id="empty" class="u-empty" hidden><b>No comparison yet</b><span>Enter your brand and a rival above.</span></div>
+</main>
+<script src="/compare/compare.js?v=1"></script>
+</body>
+</html>

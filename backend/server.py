@@ -1099,6 +1099,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.api(lambda: coverage.admin_route(self))
         elif path == "/api/admin/waitlist":
             self.api(lambda: waitlist.admin_route(self))
+        elif path.startswith("/api/compare"):
+            self.api(lambda: compare.dispatch(self))
         elif path == "/api/brands/arabic":
             self.api(lambda: {"brands": brands.arabic_spellings()})
         elif path == "/api/showcase":
@@ -1124,6 +1126,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self.path = "/index.html"
             elif path in ("/leaderboard", "/leaderboard/"):
                 self.path = "/leaderboard/index.html"
+            elif re.fullmatch(r"/compare(?:/\d*)?", path):
+                self.path = "/compare/index.html"
             elif path in ("/dashboard", "/dashboard/"):
                 self.path = "/dashboard/index.html"
             elif path in ("/tour", "/tour/"):
@@ -1175,6 +1179,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.api(lambda: creator.dispatch(self))
         if self.path.startswith("/api/digests"):
             return self.api(lambda: digest.dispatch(self))
+        if self.path.startswith("/api/compare"):
+            return self.api(lambda: compare.dispatch(self))
         if self.path.startswith("/api/waitlist"):
             return self.api(lambda: waitlist.dispatch(self))
         if self.path.startswith("/api/licenses/") or self.path.startswith("/api/admin/handles"):
@@ -1276,6 +1282,7 @@ import coverage  # noqa: E402
 import waitlist  # noqa: E402
 import mcp_server  # noqa: E402
 import leaderboard  # noqa: E402
+import compare  # noqa: E402
 
 
 def init_db():
@@ -1298,6 +1305,7 @@ def init_db():
         db.execute(creator.ROLE_MIGRATION)
         db.execute(waitlist.SCHEMA)
         db.execute(leaderboard.SCHEMA)
+        db.execute(compare.SCHEMA)
         if creator.demo_no_auth():
             db.execute(
                 "INSERT INTO users (email, password, plan, role, extra_roles)"
@@ -1309,6 +1317,7 @@ def init_db():
 if __name__ == "__main__":
     init_db()
     leaderboard.seed()
+    compare.seed()
     host, port = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "8000"))
     print("Unprompted on http://%s:%d" % (host, port), flush=True)
     digest.scheduler()
