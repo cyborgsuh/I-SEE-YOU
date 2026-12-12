@@ -1,0 +1,36 @@
+/* Signal on the pages after Search (Compare, Creators, Agent): the same tokens and shell from looks*.css, plus the
+   poster treatment for their headings, cards, tables and buttons. Remove the three <link>/<script> lines to turn it off. */
+:root[data-look="5"] body { background-image: radial-gradient(oklch(0.1 0 0 / 0.16) 1px, transparent 1.5px); background-size: 22px 22px; }
+:root[data-look="5"] :is(.u-h1, main h1) { font-weight: 900; text-transform: uppercase; letter-spacing: -0.045em; line-height: 0.92;
+  font-size: clamp(2.4rem, 1.2rem + 4.6vw, 5.2rem); max-width: 16ch; text-wrap: balance; }
+:root[data-look="5"] :is(.u-eyebrow, .eyebrow) { display: inline-block; padding: 4px 10px; background: var(--highlight); color: var(--on-highlight);
+  font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; border: 2px solid oklch(0.1 0 0); rotate: -1.5deg; }
+:root[data-look="5"] main h2 { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; }
+:root[data-look="5"] :is(.u-card, .card, .tool, .skill, .saved-item, .brand-card, .creator-card, pre, table) {
+  border: 2px solid oklch(0.1 0 0); border-radius: 0; box-shadow: 6px 6px 0 oklch(0.1 0 0); }
+:root[data-look="5"] table { border-collapse: separate; border-spacing: 0; background: oklch(0.97 0.09 100); }
+:root[data-look="5"] thead th { background: oklch(0.1 0 0); color: oklch(0.93 0.19 100); text-transform: uppercase; letter-spacing: 0.06em; }
+:root[data-look="5"] :is(.u-btn, button, .u-input, input, select, .chip, .u-chip, .u-badge) { border-radius: 0; }
+:root[data-look="5"] .u-btn { border: 2px solid oklch(0.1 0 0); font-weight: 800; box-shadow: 3px 3px 0 oklch(0.1 0 0); transition: translate 90ms steps(2), box-shadow 90ms steps(2); }
+:root[data-look="5"] .u-btn:hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--highlight); }
+:root[data-look="5"] .u-btn:active { translate: 3px 3px; box-shadow: none; }
+:root[data-look="5"] .u-btn-primary { background: oklch(0.1 0 0); color: oklch(0.93 0.19 100); }
+:root[data-look="5"] :is(.u-input, select, textarea) { border: 2px solid oklch(0.1 0 0); background: oklch(0.98 0.07 100); color: oklch(0.1 0 0); }
+:root[data-look="5"] pre, :root[data-look="5"] pre code { background: oklch(0.1 0 0); color: oklch(0.93 0.19 100); }
+:root[data-look="5"] main mark { background: var(--highlight); color: var(--on-highlight); }
+@keyframes sp-in { from { opacity: 0; translate: 0 26px; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look="5"]:not([data-motion="reduce"]) main > * { animation: sp-in 420ms steps(5) backwards; }
+  :root[data-look="5"]:not([data-motion="reduce"]) main > :nth-child(2) { animation-delay: 90ms; }
+  :root[data-look="5"]:not([data-motion="reduce"]) main > :nth-child(3) { animation-delay: 180ms; }
+  :root[data-look="5"]:not([data-motion="reduce"]) main > :nth-child(n+4) { animation-delay: 270ms; }
+}
+:root[data-look="5"] :is(.u-eyebrow, .eyebrow) { width: fit-content; justify-self: start; align-self: flex-start; }
+:root[data-look="5"] body > .u-bar { background: oklch(0.1 0 0); border-bottom: 3px solid var(--highlight); }
+:root[data-look="5"] body > .u-bar :is(.u-logo, .u-appnav a, a, button) { color: oklch(0.93 0.19 100); }
+:root[data-look="5"] body > .u-bar .u-logo mark { background: var(--highlight); color: oklch(0.1 0 0); }
+:root[data-look="5"] body > .u-bar .u-appnav a[aria-current] { background: oklch(0.93 0.19 100); color: oklch(0.1 0 0); }
+:root[data-look="5"] table tr { content-visibility: visible; }
+:root[data-look="5"] table.board { border-collapse: collapse; }
+:root[data-look="5"] body > .u-bar .u-appnav a:not([aria-current]):hover { background: var(--highlight); color: oklch(0.1 0 0); }
+:root[data-look="5"] main :is(pre, .u-card, div) > button:not(.u-btn-primary) { background: oklch(0.93 0.19 100); color: oklch(0.1 0 0); border: 2px solid oklch(0.1 0 0); font-weight: 700; }

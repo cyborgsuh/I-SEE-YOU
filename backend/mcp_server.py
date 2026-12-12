@@ -406,6 +406,10 @@ PAGE = """<!doctype html>
 <title>I SEE YOU MCP</title>
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <script src="/ui/ui.js?v=9"></script>
+<link rel="stylesheet" href="/ui/looks.css?v=7">
+<link rel="stylesheet" href="/ui/looks-stage.css?v=11">
+<link rel="stylesheet" href="/ui/signal-pages.css?v=5">
+<script>if (new URLSearchParams(location.search).get("skin") !== "0") document.documentElement.dataset.look = "5";</script>
 <link rel="stylesheet" href="/ui/wow.css?v=1">
 <script src="/ui/wow.js?v=2"></script>
 <style>

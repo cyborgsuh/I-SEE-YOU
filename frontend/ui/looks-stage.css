@@ -136,3 +136,4 @@
 :root[data-motion="reduce"][data-look] .lk-scene *, :root[data-motion="reduce"][data-look] .lk-scene *::before, :root[data-motion="reduce"][data-look] .hero-mosaic img,
 :root[data-motion="reduce"][data-look] #rows tr.lk-enter, :root[data-motion="reduce"][data-look] .hero-top span::before { animation: none !important; }
 :root[data-motion="reduce"][data-look] [data-reveal], :root[data-motion="reduce"][data-look] [data-reveal="2"] > *, :root[data-motion="reduce"][data-look] [data-split] .m-wi { clip-path: none !important; filter: none !important; scale: none !important; rotate: none !important; }
+:root[data-look="5"] :is(.app-topbar, .landing-top) .u-appnav a:not([aria-current]):hover { background: var(--highlight); color: oklch(0.1 0 0); }
