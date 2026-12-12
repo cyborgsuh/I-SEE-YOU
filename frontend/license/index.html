@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>License a video · Unprompted</title>
+<title>License a video · I SEE YOU</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <script src="/ui/ui.js?v=9"></script>
@@ -77,14 +77,14 @@
 </head>
 <body class="u-stage">
 <header class="u-bar">
-  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
+  <a class="u-logo" href="/">I SEE <mark>YOU</mark></a>
   <span class="grow"></span>
   <span class="bar-note">License for ads</span>
   <span data-u-theme-toggle></span>
 </header>
 <main class="page">
   <section id="card" aria-busy="true" tabindex="-1"><p class="u-muted">Loading the video…</p></section>
-  <footer>Search and transcripts by <a href="https://oriane.xyz" target="_blank" rel="noopener">Oriane</a> · Unprompted is a community tool built on Oriane's API</footer>
+  <footer>Search and transcripts by <a href="https://oriane.xyz" target="_blank" rel="noopener">Oriane</a> · I SEE YOU is a community tool built on Oriane's API</footer>
 </main>
 <script>
   const { h } = U;
@@ -204,7 +204,7 @@
           title: `Pay ${usd(r.priceUsd)} for @${v.handle}’s video`,
           lead: 'Here is exactly what you’re buying. You’ll finish on Stripe’s secure checkout.',
           terms: [['Video', `@${v.handle} on ${platform}`], ['Use', usage], ['How long', `${r.days} days from the day the ad goes live, then it stops`],
-            ['You pay', `${usd(r.priceUsd)}, once, through Stripe`], ['The creator gets', `${usd(Math.round(r.priceUsd * CREATOR_SHARE))} once the ad is live (Unprompted keeps 15% for arranging it)`],
+            ['You pay', `${usd(r.priceUsd)}, once, through Stripe`], ['The creator gets', `${usd(Math.round(r.priceUsd * CREATOR_SHARE))} once the ad is live (I SEE YOU keeps 15% for arranging it)`],
             ['Ad code', 'Released to you here as soon as the payment clears'], ['If they back out', 'A decline after you pay is refunded in full']],
           confirm: `Continue to pay ${usd(r.priceUsd)}`, waiting: 'Opening Stripe checkout…' }));
       } else if (r.status === 'contacted' && r.counterUsd) {
@@ -297,7 +297,7 @@
   }
   call().then(render).catch((ex) => {
     $('#card').removeAttribute('aria-busy');
-    $('#card').replaceChildren(h('div', { class: 'u-empty' }, h('b', {}, 'This link isn’t valid any more.'), h('span', {}, ex.message, ' ', h('a', { href: '/brands/' }, 'Go to Unprompted'), '.')));
+    $('#card').replaceChildren(h('div', { class: 'u-empty' }, h('b', {}, 'This link isn’t valid any more.'), h('span', {}, ex.message, ' ', h('a', { href: '/brands/' }, 'Go to I SEE YOU'), '.')));
   });
 </script>
 </body>

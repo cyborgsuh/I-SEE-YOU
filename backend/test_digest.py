@@ -106,7 +106,7 @@ def test_mail_relay_takes_priority_and_sends_expected_payload(monkeypatch):
         payload = json.loads(req.data)
         assert payload == {
             "secret": "relay-test-secret", "to": "brand@example.com", "subject": "Weekly update", "html": "<p>Update</p>",
-            "text": "Weekly update\n\nhttps://u.test/brands/", "name": "Unprompted",
+            "text": "Weekly update\n\nhttps://u.test/brands/", "name": "I SEE YOU",
         }
         return io.BytesIO(b'{"ok":true,"remaining":99}')
 
@@ -509,9 +509,9 @@ def test_sample_api_is_anonymized_and_does_not_call_oriane(base, monkeypatch):
 
 def test_frontend_routes(base):
     status, html = call(base, "GET", "/")
-    assert status == 200 and b"<title>Unprompted</title>" in html
+    assert status == 200 and b"<title>I SEE YOU</title>" in html
     status, html = call(base, "GET", "/brands/")
-    assert status == 200 and b"<title>Unprompted</title>" in html and b"Watch this search, get a weekly report." in html
+    assert status == 200 and b"<title>I SEE YOU</title>" in html and b"Watch this search, get a weekly report." in html
     assert b"Saved, but we couldn't send the confirmation email right now. Try again in a few minutes." in html
     assert b"One email a week." in html and "Watching · weekly".encode() in html
     assert b"See a sample report" in html and b"Start with a search" in html

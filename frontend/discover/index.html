@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discover · Unprompted</title>
+<title>Discover · I SEE YOU</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <link rel="stylesheet" href="/collab/collab.css?v=1">
@@ -67,7 +67,7 @@
 </head>
 <body class="u-stage">
 <header class="u-bar">
-  <a class="u-logo" href="/"><mark>Receipts</mark><small>by Unprompted</small></a>
+  <a class="u-logo" href="/"><mark>Receipts</mark><small>by I SEE YOU</small></a>
   <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
   <span class="grow"></span>
   <span data-u-theme-toggle></span>
@@ -173,7 +173,7 @@
     };
     filter.addEventListener('input', render);
     render();
-    return [intro('Brands on Unprompted', 'Brands open to collabs. Pitch the ones you already talk about.'),
+    return [intro('Brands on I SEE YOU', 'Brands open to collabs. Pitch the ones you already talk about.'),
       h('label', { class: 'discover-filter' }, h('span', {}, 'Filter'), filter), tableSlot, footer];
   }
 
@@ -243,7 +243,7 @@
       }, 250);
     });
     render();
-    return [intro('Creators on Unprompted', 'Verified creators. Invite the ones who already mention you.'),
+    return [intro('Creators on I SEE YOU', 'Verified creators. Invite the ones who already mention you.'),
       h('label', { class: 'discover-filter' }, h('span', {}, 'Filter'), filter), tableSlot, footer];
   }
 
@@ -282,11 +282,11 @@
         ]);
         data.listed = mine.listed;
         data.hasVerified = licenses.handles.some((handle) => handle.verified);
-        document.title = 'Brands on Unprompted · Discover';
+        document.title = 'Brands on I SEE YOU · Discover';
         show(...creatorView());
       } else {
         data.brand = directory.brand || null;
-        document.title = 'Creators on Unprompted · Discover';
+        document.title = 'Creators on I SEE YOU · Discover';
         show(...brandView());
       }
     } catch (error) {

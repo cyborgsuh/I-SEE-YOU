@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offer for your video · Unprompted</title>
+<title>Offer for your video · I SEE YOU</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <script src="/ui/ui.js?v=9"></script>
@@ -66,14 +66,14 @@
 </head>
 <body class="u-stage">
 <header class="u-bar">
-  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
+  <a class="u-logo" href="/">I SEE <mark>YOU</mark></a>
   <span class="grow"></span>
   <span class="bar-note">Offer for your video</span>
   <span data-u-theme-toggle></span>
 </header>
 <main class="page">
   <section id="card" aria-busy="true" tabindex="-1"><p class="u-muted">Loading the offer…</p></section>
-  <footer>Unprompted arranges the license and handles payment. Nothing is posted on your account.</footer>
+  <footer>I SEE YOU arranges the license and handles payment. Nothing is posted on your account.</footer>
 </main>
 <script>
   const { h } = U;
@@ -152,7 +152,7 @@
 
   function render(o) {
     const v = o.video, tiktok = v.platform === 'tiktok', ad = tiktok ? 'a TikTok Spark Ad' : 'an Instagram partnership ad';
-    document.title = `${o.brand} offer · Unprompted`;
+    document.title = `${o.brand} offer · I SEE YOU`;
     $('#card').removeAttribute('aria-busy');
     const q = v.quote;
     const at = q && q.start != null ? ` from ${U.clock(q.start)}` : '';
@@ -220,7 +220,7 @@
       ['Used as', `${ad[0].toUpperCase()}${ad.slice(1)}, run by ${o.brand}`], ['How long', `${o.days} days from the day it goes live, then it stops`],
       ['You get', `$${o.shareUsd}, within 3 days of the ad going live`], ['You keep', 'Ownership. No edits beyond captions and cropping. Nothing new to post.']];
     const accept = h('button', { class: 'u-btn u-btn-primary u-btn-lg', type: 'button', onclick: () => decide({
-      title: `Accept $${o.shareUsd} from ${o.brand}?`, lead: `${o.brand} pays $${o.brandPriceUsd}; Unprompted keeps 15% for arranging it and handling the payment.`,
+      title: `Accept $${o.shareUsd} from ${o.brand}?`, lead: `${o.brand} pays $${o.brandPriceUsd}; I SEE YOU keeps 15% for arranging it and handling the payment.`,
       terms: [...restate, ['Next', tiktok ? 'You send a Spark Ad code from TikTok (we show you how).' : `You approve ${o.brand}’s partnership ad request in Instagram.`]],
       confirm: `Accept $${o.shareUsd}`, after: settled, run: async () => render(await call({ action: 'accept' })) }) }, `Accept $${o.shareUsd}`);
     const counter = h('button', { class: 'u-btn', type: 'button', onclick: () => {
@@ -252,7 +252,7 @@
         countered ? h('div', { class: 'status-head' }, h('span', { class: 'u-pill u-pill-warn' }, `You asked for $${o.counterUsd}`), h('span', { class: 'u-stamp' }, `offer made ${when(o.createdAt)}`)) : null,
         countered ? h('p', { class: 'status-text' }, `We’ve passed it to ${o.brand} and will email you their answer. You can still accept the original offer.`) : null,
         h('div', { class: 'pay' }, h('span', { class: 'amount' }, `$${o.shareUsd} `, h('small', {}, `for ${o.days} days`)),
-          h('p', {}, `You get $${o.shareUsd}. ${o.brand} pays $${o.brandPriceUsd}; Unprompted keeps 15% for arranging it and handling the payment.`)),
+          h('p', {}, `You get $${o.shareUsd}. ${o.brand} pays $${o.brandPriceUsd}; I SEE YOU keeps 15% for arranging it and handling the payment.`)),
         terms,
         h('div', { class: 'actions' }, accept, counter, decline), err),
       claim);

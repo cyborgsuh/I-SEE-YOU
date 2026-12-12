@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Collab · Unprompted</title>
+<title>Collab · I SEE YOU</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <link rel="stylesheet" href="/collab/collab.css?v=1">
@@ -12,7 +12,7 @@
 </head>
 <body class="u-stage">
 <header class="u-bar">
-  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
+  <a class="u-logo" href="/">I SEE <mark>YOU</mark></a>
   <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
   <span class="grow"></span>
   <span data-u-theme-toggle></span>
@@ -41,7 +41,7 @@
     let collabSide = null, current = null;
     const render = (c) => {
       current = c;
-      document.title = `${C.headline(c)} · Unprompted`;
+      document.title = `${C.headline(c)} · I SEE YOU`;
       show(h('div', { class: 'intro' }, h('span', { class: 'u-eyebrow' }, c.side === 'creator' ? 'For @' + c.handle : 'For ' + c.brand),
           h('h1', {}, C.headline(c), '.')),
         h('div', { class: 'c-card' },
@@ -129,7 +129,7 @@
       });
     } },
       ctx.brandEditable ? C.field('Brand', brand) : null, t.el, err, h('div', { class: 'c-actions' }, submit),
-      h('small', { class: 'u-hint' }, `@${ctx.handle} can accept, counter or decline from a link, no account needed. If they're not on Unprompted yet, we pass it on. You'll hear back by email.`));
+      h('small', { class: 'u-hint' }, `@${ctx.handle} can accept, counter or decline from a link, no account needed. If they're not on I SEE YOU yet, we pass it on. You'll hear back by email.`));
     show(h('div', { class: 'intro' }, h('span', { class: 'u-eyebrow' }, 'Invite to collab'),
         h('h1', {}, `Work with @${ctx.handle} on what's next.`),
         lead),

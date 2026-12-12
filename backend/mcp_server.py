@@ -20,7 +20,7 @@ PRICING = "Oriane bills %d credits per video returned" % ROW_CREDITS
 LIMIT_DOC = "How many creators to return, best first."
 
 INSTRUCTIONS = (
-    "Unprompted finds creators who say or show a brand on camera without being paid, with the receipts (quote, "
+    "I SEE YOU finds creators who say or show a brand on camera without being paid, with the receipts (quote, "
     "timestamp, video link, views, date). Credits: find_advocates and score_check_creator call Oriane and spend "
     "thousands of credits per call (billed per video returned); list_saved_searches, open_saved_search and "
     "get_creator_receipts read stored results and are free. "
@@ -321,7 +321,7 @@ def call_tool(params, headers):
     if name not in HANDLERS or not isinstance(args, dict):
         return None
     try:
-        user = creator.require_role(headers, "brand", "Sign in to Unprompted with a brand account to use its tools.")
+        user = creator.require_role(headers, "brand", "Sign in to I SEE YOU with a brand account to use its tools.")
         result = json.loads(_text(HANDLERS[name](args, user)))
     except ApiError as e:
         return {"content": [{"type": "text", "text": str(e)}], "isError": True}
@@ -344,7 +344,7 @@ def rpc(msg, headers):
         wanted = params.get("protocolVersion")
         result = {"protocolVersion": wanted if wanted in PROTOCOLS else PROTOCOLS[0],
                   "capabilities": {"tools": {"listChanged": False}, "prompts": {"listChanged": False}},
-                  "serverInfo": {"name": NAME, "title": "Unprompted", "version": VERSION}, "instructions": INSTRUCTIONS}
+                  "serverInfo": {"name": NAME, "title": "I SEE YOU", "version": VERSION}, "instructions": INSTRUCTIONS}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
@@ -403,7 +403,7 @@ def endpoint(handler):
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unprompted MCP</title>
+<title>I SEE YOU MCP</title>
 <link rel="stylesheet" href="/ui/ui.css?v=11">
 <script src="/ui/ui.js?v=9"></script>
 <link rel="stylesheet" href="/ui/wow.css?v=1">
@@ -436,9 +436,9 @@ PAGE = """<!doctype html>
   .cost.free { background: var(--highlight, #d4f05a); color: var(--on-highlight, #173a2d); border-color: transparent; }
   .args { margin: 0; color: var(--text-2, #666); font: 400 0.8125rem var(--mono, ui-monospace, monospace); }
 </style></head><body>
-<header class="u-bar"><a class="u-logo" href="/">Un<mark>prompted</mark></a><nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav></header>
+<header class="u-bar"><a class="u-logo" href="/">I SEE <mark>YOU</mark></a><nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav></header>
 <main>
-<span class="eyebrow">Unprompted for agents</span>
+<span class="eyebrow">I SEE YOU for agents</span>
 <h1>Everything the app does, as MCP tools</h1>
 <p>Point Devin, Claude or Cursor at this endpoint and ask for a brand's advocates: creators who said or showed it on camera
 without being paid, with the quote, the timestamp and the link.</p>
@@ -459,7 +459,7 @@ __TOOLS__
 __SKILLS__
 <h2>Try it</h2>
 <pre><code>__CURL__</code></pre>
-<p><a href="/">Back to Unprompted</a></p>
+<p><a href="/">Back to I SEE YOU</a></p>
 </main>
 <script>
 for (const pre of document.querySelectorAll('pre')) {

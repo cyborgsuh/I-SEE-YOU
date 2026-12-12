@@ -1,4 +1,4 @@
-# Unprompted — demo pitch framing (Gather the Feeds, Dubai)
+# I SEE YOU — demo pitch framing (Gather the Feeds, Dubai)
 
 ## The 3-minute arc
 
@@ -6,7 +6,7 @@
 "Three weeks ago, the biggest entertainment launch in history happened. GTA 6 — 302,000 creator posts in a single day. But here's the number that matters: **creator posts drove 925 times the views of Rockstar's own channels** — 40 billion views versus 43 million. Rockstar set the agenda; *creators* distributed it. And Rockstar is the one brand on earth that doesn't need to ask. Every other brand — every brand in this room — has to go find those creators and earn that distribution. The problem: you can't find them. Because the video web is five times bigger than the text web, and nothing in it is indexed — until Oriane."
 
 ### 2. The product (60s) — live search
-"Unprompted listens to what creators actually **say and show** on camera. Watch."
+"I SEE YOU listens to what creators actually **say and show** on camera. Watch."
 - Type a brand (or today's moment — "GTA 6", a trending product) → hit search.
 - Results land live: advocates ranked, each with **the receipt**: the exact quote, the timestamp, the video frame.
 - Point out: "this one never tagged the brand — caption tools are blind to it. 27–34% of mentions are spoken-only."
@@ -20,7 +20,7 @@
 "A list is useless if you can't act on it. So every creator is ranked by **audience love** — real sentiment polarity of the comments on their mentions — and we flag who's **outreach-ready**: public contact email in bio, right there in the row. Filter to Dubai, Riyadh, wherever your market is. You walk out with a shortlist you can email tonight."
 
 ### 5. The close (15s)
-"Google indexed the text web. Oriane indexed what people say and show on camera. Unprompted turns that index into the one thing brands actually need: **the creators who already love you, with proof, ranked by love, ready to contact.**"
+"Google indexed the text web. Oriane indexed what people say and show on camera. I SEE YOU turns that index into the one thing brands actually need: **the creators who already love you, with proof, ranked by love, ready to contact.**"
 
 ## Jury Q&A quick answers
 - **Why not hashtags/caption tools?** 27–34% of brand mentions are spoken-only; visual-only mentions are invisible to all of them. We show receipts for all three channels.

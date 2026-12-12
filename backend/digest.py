@@ -144,7 +144,7 @@ def send(to, subject, body):
     if relay_url and relay_secret:
         req = request.Request(relay_url, method="POST",
                               data=json.dumps({"secret": relay_secret, "to": to, "subject": subject, "html": body,
-                                               "text": "%s\n\n%s/brands/" % (subject, app_url()), "name": "Unprompted"}).encode(),
+                                               "text": "%s\n\n%s/brands/" % (subject, app_url()), "name": "I SEE YOU"}).encode(),
                               headers={"Content-Type": "application/json", "User-Agent": "Unprompted digest (+%s)" % app_url()})
         try:
             with request.urlopen(req, timeout=30) as res:
