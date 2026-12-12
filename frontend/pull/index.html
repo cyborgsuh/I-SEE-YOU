@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pull a creator · Unprompted</title>
+<link rel="stylesheet" href="/ui/ui.css?v=10">
+<script src="/ui/ui.js?v=8"></script>
+<style>
+@layer page {
+  .pull { padding-block: var(--s-8, 48px) 96px; display: grid; gap: 40px; }
+  .pull-hero { display: grid; gap: 12px; max-width: 760px; }
+  .pull-form { display: grid; grid-template-columns: minmax(0, 2fr) auto minmax(0, 1.2fr) auto; gap: 8px; align-items: end; margin-top: 8px; }
+  .pull-form .u-field { margin: 0; }
+  @media (max-width: 760px) { .pull-form { grid-template-columns: 1fr; } }
+
+  .pull-section { display: grid; gap: 16px; }
+  .pull-section > header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .pull-section > header .u-muted { font-size: 14px; }
+
+  .who { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 20px; align-items: start; }
+  .who img.pfp, .stored-card img { border-radius: 50%; object-fit: cover; background: var(--surface-3); }
+  .who h2 { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .who .bio { color: var(--text-2); white-space: pre-line; max-width: 64ch; margin: 6px 0 0; }
+  .who-actions { display: grid; gap: 8px; justify-items: end; text-align: end; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 0; }
+  .facts div { display: grid; }
+  .facts dt { font-size: 12px; color: var(--text-2); }
+  .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .who { grid-template-columns: 64px minmax(0, 1fr); } .who-actions { grid-column: 1 / -1; justify-items: start; text-align: start; } }
+
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+  .score > div b { display: block; }
+  .score > div span { color: var(--text-2); font-size: 14px; }
+  .mood { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+  .mood a { aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: var(--surface-3); }
+  .mood img, .video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 760px) { .mood { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  .brand-row { display: grid; gap: 10px; }
+  .brand-row > summary { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; cursor: pointer; list-style: none; }
+  .brand-row > summary::-webkit-details-marker { display: none; }
+  .brand-row > summary b { font-size: 17px; }
+  .brand-row .receipts { display: grid; gap: 10px; margin-top: 12px; }
+
+  .love { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .love-score { font: 700 44px/1 var(--display, inherit); font-variant-numeric: tabular-nums; }
+  .comments { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .comments li { display: grid; gap: 2px; }
+  .comments a { color: var(--text-2); font-size: 13px; }
+  @media (max-width: 760px) { .love { grid-template-columns: 1fr; } }
+
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .video { display: grid; gap: 6px; color: inherit; text-decoration: none; }
+  .video .thumb { aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; background: var(--surface-3); }
+  .video .title { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .video .meta { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  .stored { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .stored-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; text-align: start; cursor: pointer; font: inherit; color: inherit; }
+  .stored-card:hover { border-color: var(--border-strong); }
+  .stored-card small { color: var(--text-2); display: block; }
+}
+</style>
+</head>
+<body class="u-stage">
+<header class="u-bar">
+  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
+  <span class="u-grow"></span>
+  <span data-u-theme-toggle></span>
+</header>
+
+<main class="u-container pull">
+  <section class="pull-hero">
+    <div class="u-eyebrow">Pull a creator</div>
+    <h1 class="u-h1">Paste a handle. See what they say and show on camera.</h1>
+    <p class="u-lead">Oriane fetches the creator's latest videos, live if it has to. We read every transcript and frame for brands, then score-check them for yours.</p>
+    <form class="pull-form" id="form">
+      <label class="u-field"><span class="u-label">Handle or profile link</span>
+        <input class="u-input u-input-lg" id="handle" placeholder="@khalidalameri or tiktok.com/@…" autocomplete="off" required></label>
+      <label class="u-field"><span class="u-label">Platform</span>
+        <select class="u-select" id="platform">
+          <option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option>
+        </select></label>
+      <label class="u-field"><span class="u-label">Your brand (optional)</span>
+        <input class="u-input u-input-lg" id="brand" placeholder="e.g. BMW" autocomplete="off" maxlength="60"></label>
+      <button class="u-btn u-btn-primary u-btn-lg" id="go">Pull creator</button>
+    </form>
+    <p class="u-hint" id="hint"></p>
+  </section>
+
+  <div class="u-progress" id="progress" hidden><div class="u-progress-bar" id="progress-bar"><b></b></div><div class="u-progress-text" id="progress-text"></div></div>
+  <div id="result" class="pull" hidden></div>
+
+  <section class="pull-section">
+    <header><h2 class="u-h2">Already pulled</h2><span class="u-muted">Stored in our database. Opening one uses no credits.</span></header>
+    <div class="stored" id="stored"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const { h, fmt, date, ago, clock } = U;
+  const $ = (id) => document.getElementById(id);
+  const PLATFORM = { tiktok: 'TikTok', instagram: 'Instagram', youtube: 'YouTube' };
+  const KIND = {   // how a brand turns up in a video -> [ui.css kind class, label]
+    spoken: ['spoken', 'Said on camera'], tagged: ['tagged', 'In the caption'], sponsored: ['sponsored', 'Disclosed ad'],
+    onscreen: ['tagged', 'Shown on screen'], seen: ['tagged', 'Shown on camera'], owned: ['quiet', 'Brand account'],
+  };
+  const SOURCE = { index: "from Oriane's index", live: 'fetched live by Oriane', 'index+live': "Oriane's index plus a live fetch" };
+  let config = { live: false, rowCredits: 48, indexLimit: 25 };
+  let current = null;   // the creator on screen: {platform, handle}
+
+  // ---------------------------------------------------------------- data
+  async function loadStored() {
+    const data = await (await fetch('/api/pulls')).json();
+    config = data;
+    $('hint').textContent = data.live ? '' : 'Live pulls are off on this server (no Oriane key). The stored creators below still open.';
+    $('stored').replaceChildren(...(data.pulls.length ? data.pulls.map(storedCard)
+      : [h('div', { class: 'u-empty' }, 'No creator pulled yet. Paste a handle above.')]));
+  }
+
+  // POST the pull and feed each NDJSON event to onEvent as it arrives.
+  async function streamPull(body, onEvent) {
+    const res = await fetch('/api/pulls/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).error);
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      lines.filter(Boolean).forEach((line) => onEvent(JSON.parse(line)));
+      if (done) return;
+    }
+  }
+
+  async function pull({ handle, platform, brand, refresh }) {
+    $('go').setAttribute('aria-busy', 'true');
+    showProgress({ text: 'Opening @' + handle.replace(/^@/, '') });
+    try {
+      await streamPull({ handle, platform, brand, refresh }, (e) => {
+        if (e.type === 'progress') showProgress(e);
+        else if (e.type === 'error') throw new Error(e.error);
+        else if (e.type === 'done') show(e.pull, e.stored);
+      });
+    } catch (err) {
+      U.toast(err.message || 'Pull failed.', { kind: 'error' });
+    } finally {
+      $('progress').hidden = true;
+      $('go').removeAttribute('aria-busy');
+    }
+  }
+
+  function showProgress(e) {
+    $('progress').hidden = false;
+    const live = e.step === 'live' && e.total > 1;
+    $('progress-bar').classList.toggle('indeterminate', !live && e.step !== 'save');
+    $('progress').style.setProperty('--pct', live ? Math.max(8, Math.round(100 * e.done / e.total)) : 95);
+    $('progress-text').textContent = e.text + (e.seconds == null ? '…' : (live ? ` · ${e.done} of ${e.total} videos` : '') + ` · ${e.seconds}s`);
+  }
+
+  // ---------------------------------------------------------------- the creator
+  function show(p, wasStored) {
+    current = { platform: p.platform, handle: p.handle };
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ c: `${p.platform}:${p.handle}`, ...(p.brand ? { brand: p.brand.name } : {}) });
+    history.replaceState(null, '', url);
+    $('result').replaceChildren(...[profileCard(p, wasStored), p.brand && brandSection(p), checkSection(p), brandsSection(p),
+      loveSection(p), videosSection(p)].filter(Boolean));
+    $('result').hidden = false;
+    if (!wasStored) loadStored();
+  }
+
+  const fact = (label, value) => value == null || value === '' ? null : h('div', {}, h('dt', {}, label), h('dd', {}, value));
+  const section = (title, note, ...kids) =>
+    h('section', { class: 'pull-section' }, h('header', {}, h('h2', { class: 'u-h2' }, title), note ? h('span', { class: 'u-muted' }, note) : null), ...kids);
+
+  function profileCard(p, wasStored) {
+    const pr = p.profile, cost = config.rowCredits * config.indexLimit;
+    const refresh = h('button', { class: 'u-btn u-btn-sm', type: 'button', disabled: config.live ? null : '',
+      'data-u-tip': config.live ? `Asks Oriane again: up to ${fmt(cost)} credits` : 'No Oriane key on this server',
+      onclick: () => confirm(`Pull @${p.handle} again from Oriane? This uses up to ${fmt(cost)} credits.`)
+        && pull({ handle: p.handle, platform: p.platform, brand: $('brand').value.trim(), refresh: true }) }, 'Refresh (uses credits)');
+    return h('section', { class: 'u-card u-card-pad who' },
+      pr.pfp ? h('img', { class: 'pfp', src: pr.pfp, alt: '', width: 88, height: 88, onerror: (e) => e.target.remove() }) : h('span'),
+      h('div', {},
+        h('h2', { class: 'u-h2' }, h('bdi', { dir: 'auto' }, pr.name || '@' + pr.handle), pr.verified ? h('span', { class: 'u-pill u-pill-ok' }, 'Verified') : null),
+        h('a', { href: pr.url, target: '_blank', rel: 'noopener', class: 'u-muted' }, h('bdi', {}, '@' + pr.handle), ` on ${PLATFORM[pr.platform]}`),
+        pr.bio ? h('p', { class: 'bio', dir: 'auto' }, pr.bio) : null,
+        h('dl', { class: 'facts' },
+          fact('Followers', pr.followers ? fmt(pr.followers, 'compact') : 'unavailable'),
+          fact('Median views', pr.medianViews == null ? 'unavailable' : fmt(pr.medianViews, 'compact')),
+          fact('Median engagement', pr.medianEr == null ? null : pr.medianEr + '% of views'),
+          fact('Location', pr.location || (pr.filmedIn.length ? 'Films in ' + pr.filmedIn.join(' · ') : 'not public')),
+          fact('Public contact', pr.emails.length ? h('a', { href: 'mailto:' + pr.emails[0] }, pr.emails[0]) : 'no public email'))),
+      h('div', { class: 'who-actions' },
+        h('span', { class: 'u-pill ' + (wasStored ? '' : 'u-pill-live') }, wasStored ? 'Stored · 0 credits used' : 'Pulled just now'),
+        h('span', { class: 'u-muted', title: date(p.pulledAt) }, `Pulled ${ago(p.pulledAt)}, ${SOURCE[p.source] || p.source}`),
+        h('span', { class: 'u-muted' }, `${pr.videos} videos, ${date(pr.window[0])} to ${date(pr.window[1])}`),
+        refresh));
+  }
+
+  const receipt = (r, p) => U.receipt({ ...r, kind: (KIND[r.kind] || [r.kind])[0], label: (KIND[r.kind] || [, r.kind])[1],
+    platform: p.platform, handle: p.handle }, { size: 'sm' });
+
+  function brandSection(p) {
+    const rs = p.brand.receipts;
+    return section(`${p.brand.name} in their videos`,
+      rs.length ? `${rs.length} of ${p.videos.length} pulled videos` : null,
+      rs.length ? h('div', { class: 'brand-row' }, h('div', { class: 'receipts' }, ...rs.map((r) => receipt(r, p))))
+        : h('div', { class: 'u-empty' }, `We read ${p.videos.length} videos (transcripts, captions and on-screen text). ${p.brand.name} is in none of them.`));
+  }
+
+  function checkSection(p) {
+    const c = p.check, perf = c.performance, cats = Object.entries(c.safety.categories);
+    const score = (value, title, detail) => h('div', { class: 'u-card u-card-pad score' }, U.scoreRing(value, { size: 56, label: title }),
+      h('div', {}, h('b', {}, title), h('span', {}, detail)));
+    const cards = [
+      c.total == null ? null : score(c.total, c.verdict, `Fit for ${p.brand.name}: 40% safety, 35% performance, 25% affinity`),
+      score(c.safety.score, 'Brand safety', cats.length ? cats.map(([k, n]) => `${k} in ${n}`).join(', ') + ` of ${c.videos} videos` : `Nothing flagged in ${c.videos} videos`),
+      score(perf.score, 'Performance', `${p.profile.medianViews == null ? 'Views unavailable' : fmt(p.profile.medianViews, 'compact') + ' median views'}, ${perf.posts30d} posts in 30 days`),
+      c.affinity ? score(c.affinity.score, 'Brand affinity', `${c.affinity.mentions} video${c.affinity.mentions === 1 ? '' : 's'} with ${p.brand.name}`) : null,
+    ];
+    const mood = c.moodboard;
+    return section('Score check', p.brand ? `Computed from ${c.videos} videos` : 'Name your brand above to add affinity and an overall fit',
+      h('div', { class: 'scores' }, ...cards),
+      c.safety.flags.length ? h('div', { class: 'brand-row' }, h('div', { class: 'receipts' },
+        ...c.safety.flags.map((f) => U.receipt({ ...f, kind: 'quiet', label: f.category, handle: p.handle }, { size: 'sm' })))) : null,
+      h('div', { class: 'mood' }, ...mood.frames.map((f) => h('a', { href: f.url, target: '_blank', rel: 'noopener', title: `${fmt(f.views, 'compact')} views` },
+        f.image ? h('img', { src: f.image, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : null))),
+      mood.hashtags.length ? h('div', { class: 'tags' }, ...mood.hashtags.map(([t, n]) => h('span', { class: 'u-chip', dir: 'auto' }, `#${t.replace(/^#/, '')} ${n}`))) : null);
+  }
+
+  function brandsSection(p) {
+    const count = (n, word) => n ? h('span', { class: `u-kind u-kind-${KIND[word][0]}` }, `${KIND[word][1]} ${n}`) : null;
+    const rows = p.brands.map((b, i) => h('details', { class: 'u-card u-card-pad brand-row', open: i < 3 ? '' : null },
+      h('summary', {}, h('b', {}, h('bdi', {}, b.brand)), h('span', { class: 'u-muted' }, b.category),
+        count(b.spoken, 'spoken'), count(b.tagged, 'tagged'), count(b.shown, 'onscreen'), count(b.sponsored, 'sponsored'),
+        h('span', { class: 'u-grow' }), h('span', { class: 'u-muted' }, `${b.videos} video${b.videos === 1 ? '' : 's'} · last ${date(b.lastMention)}`)),
+      h('div', { class: 'receipts' }, ...b.receipts.map((r) => receipt(r, p)))));
+    return section('Brands they say or show', `${p.brands.length} brands in ${p.videos.length} videos, each with its receipt`,
+      ...(rows.length ? rows : [h('div', { class: 'u-empty' }, `No brand from our dictionary is said, tagged or shown in these ${p.videos.length} videos.`)]));
+  }
+
+  function loveSection(p) {
+    const l = p.love;
+    if (l.score == null) return section('Audience love', null, h('div', { class: 'u-empty' }, 'Oriane has too few comments on these videos to read the mood.'));
+    const pct = Math.round((l.score + 1) * 50);
+    return section('Audience love', `Comment sentiment on ${l.videos} of ${l.of} videos`,
+      h('div', { class: 'u-card u-card-pad love' },
+        h('div', {}, h('div', { class: 'love-score' }, pct + '%'), h('div', { class: 'u-muted' }, 'positive mood in the comments'),
+          h('p', { class: 'u-muted' }, `${l.positive} videos lean positive, ${l.negative} negative.`)),
+        h('ul', { class: 'comments' }, ...l.comments.map((c) => h('li', {}, h('span', { class: 'u-quote', dir: 'auto' }, c.text),
+          h('a', { href: c.url, target: '_blank', rel: 'noopener' }, `@${c.handle || 'viewer'} · ${fmt(c.likes, 'compact')} likes`))))));
+  }
+
+  function videosSection(p) {
+    return section('Latest videos', `${p.videos.length} videos, newest first`,
+      h('div', { class: 'videos' }, ...p.videos.map((v) => h('a', { class: 'video', href: v.url, target: '_blank', rel: 'noopener' },
+        h('div', { class: 'thumb' }, v.thumb ? h('img', { src: v.thumb, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : null),
+        h('div', { class: 'title', dir: 'auto' }, v.title || 'Untitled'),
+        h('div', { class: 'meta' }, v.views == null ? 'views unavailable' : fmt(v.views, 'compact') + ' views', ' · ', date(v.publishedAt),
+          v.duration ? ' · ' + clock(v.duration) : '')))));
+  }
+
+  // ---------------------------------------------------------------- stored creators
+  function storedCard(s) {
+    return h('button', { class: 'u-card u-card-pad stored-card', type: 'button', onclick: () => open(s.platform, s.handle) },
+      s.pfp ? h('img', { src: s.pfp, alt: '', width: 48, height: 48, onerror: (e) => e.target.remove() }) : h('span'),
+      h('span', {}, h('b', {}, h('bdi', { dir: 'auto' }, s.name || '@' + s.handle)),
+        h('small', {}, `@${s.handle} · ${PLATFORM[s.platform]} · ${fmt(s.followers, 'compact')} followers`),
+        h('small', {}, `${s.videos} videos · pulled ${ago(s.pulledAt)}${s.location ? ' · ' + s.location : ''}`)));
+  }
+
+  function open(platform, handle) {
+    $('handle').value = '@' + handle;
+    $('platform').value = platform;
+    pull({ handle, platform, brand: $('brand').value.trim() }).then(() => $('result').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  // ---------------------------------------------------------------- start
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    pull({ handle: $('handle').value.trim(), platform: $('platform').value, brand: $('brand').value.trim() });
+  });
+  $('handle').addEventListener('input', () => {   // a pasted link decides the platform
+    const m = /(tiktok|instagram|youtube)\.com/i.exec($('handle').value);
+    if (m) $('platform').value = m[1].toLowerCase();
+  });
+  loadStored().then(() => {
+    const q = new URLSearchParams(location.search), [platform, handle] = (q.get('c') || '').split(':');
+    if (q.get('brand')) $('brand').value = q.get('brand');
+    if (platform && handle) open(platform, handle);
+  });
+})();
+</script>
+</body>
+</html>

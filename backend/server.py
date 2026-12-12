@@ -1081,6 +1081,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.api(lambda: creator.dispatch(self))
         elif path.startswith("/api/digests"):
             self.api(lambda: digest.dispatch(self))
+        elif path.startswith("/api/pulls"):
+            self.api(lambda: pull.dispatch(self))
         elif path.startswith("/api/licenses/") or path.startswith("/api/admin/handles"):
             self.api(lambda: licenses.dispatch(self))
         elif path.startswith("/api/collabs/"):
@@ -1181,6 +1183,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.api(lambda: digest.dispatch(self))
         if self.path.startswith("/api/compare"):
             return self.api(lambda: compare.dispatch(self))
+        if self.path.startswith("/api/pulls"):
+            return self.api(lambda: pull.dispatch(self))
         if self.path.startswith("/api/waitlist"):
             return self.api(lambda: waitlist.dispatch(self))
         if self.path.startswith("/api/licenses/") or self.path.startswith("/api/admin/handles"):
@@ -1281,6 +1285,7 @@ import ops  # noqa: E402
 import coverage  # noqa: E402
 import waitlist  # noqa: E402
 import mcp_server  # noqa: E402
+import pull  # noqa: E402
 import leaderboard  # noqa: E402
 import compare  # noqa: E402
 
@@ -1304,6 +1309,8 @@ def init_db():
         db.execute(packaging.SCHEMA)
         db.execute(creator.ROLE_MIGRATION)
         db.execute(waitlist.SCHEMA)
+        db.execute(pull.SCHEMA)
+        pull.load_snapshot(db)
         db.execute(leaderboard.SCHEMA)
         db.execute(compare.SCHEMA)
         if creator.demo_no_auth():
