@@ -663,7 +663,7 @@
   <a class="u-logo wordmark" href="/brands/">Un<mark>prompted</mark></a>
   <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
   <nav class="u-aud" aria-label="Who it's for">
-    <a href="/creators/">Creators</a><a href="/brands/" aria-current="page">Brands</a><a href="/creators/roster">Managers</a>
+    <a href="/brands/" aria-current="page">Brands</a>
   </nav>
   <span class="grow"></span>
   <span data-u-theme-toggle></span>
@@ -692,7 +692,7 @@
         <a class="u-logo wordmark home" href="/brands/">Un<mark>prompted</mark></a>
         <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
         <nav class="u-aud" aria-label="Who it's for">
-          <a href="/creators/">Creators</a><a href="/brands/" aria-current="page">Brands</a><a href="/creators/roster">Managers</a>
+          <a href="/brands/" aria-current="page">Brands</a>
         </nav>
         <span class="grow"></span>
         <a class="u-bar-link no-narrow u-signed-out-only" href="#b-how">How it works</a>
@@ -720,7 +720,6 @@
             <div class="b-hero-copy">
               <p class="u-lead" data-reveal>Search once. Get new on-camera mentions every week by email. Unprompted listens to what creators <strong>say on camera</strong> across Instagram and TikTok, then hands you the receipts: the quote, the timestamp and the frame. Caption tools miss a lot of it. In the brands we sampled, <strong>27 to 34% of mentions were spoken only</strong>.</p>
               <div class="hero-ctas" data-reveal>
-                <a class="u-btn" href="/creators/">I'm a creator: see my receipts</a>
                 <a class="u-btn u-btn-ghost" href="/digest/sample">See a sample weekly report</a>
               </div>
             </div>
@@ -914,7 +913,7 @@
           <div class="end-row">
             <button class="u-btn u-btn-primary u-btn-lg" type="button" id="b-end-search" data-magnetic>Search my brand</button>
             <nav class="end-links" aria-label="More">
-              <a href="/digest/sample">Sample weekly report</a><a href="/creators/">For creators</a><a href="/creators/roster">For managers</a><a href="https://oriane.xyz" target="_blank" rel="noopener">Video intelligence by Oriane ↗</a>
+              <a href="/digest/sample">Sample weekly report</a><a href="https://oriane.xyz" target="_blank" rel="noopener">Video intelligence by Oriane ↗</a>
             </nav>
           </div>
           <ul class="proof">
@@ -2569,7 +2568,6 @@
     } });
   U.palette.add({ id: 'sample', label: 'See a sample weekly report', group: 'Search', keywords: 'digest example', run: () => { location.href = '/digest/sample'; } });
   U.palette.add({ id: 'signin', label: 'Sign in or create an account', group: 'Account', keywords: 'login account', run: () => openBrandAuth(brandUser ? 'login' : 'signup') });
-  U.palette.add({ id: 'creators-page', label: "I'm a creator: see my receipts", group: 'Account', keywords: 'creator receipts', run: () => { location.href = '/creators/'; } });
   U.palette.add({ id: 'brand-dashboard', label: 'Dashboard', hint: 'Your shared creator, brand and manager workspace', group: 'Go to', keywords: 'analytics overview creator manager', run: () => { location.href = '/dashboard'; } });
 
   // ---------- landing showcase: real receipts from the one search the operator picked (nothing otherwise) ----------

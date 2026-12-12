@@ -867,7 +867,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.api(not_found)
         else:
             if path == "/":
-                self.path = "/creators/index.html"
+                self.path = "/index.html"
             elif path in ("/brands", "/brands/"):
                 self.path = "/index.html"
             elif path in ("/dashboard", "/dashboard/"):
