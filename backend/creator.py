@@ -525,14 +525,26 @@ def clear_cookie():
     return ("Set-Cookie", "%s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" % COOKIE)
 
 
+DEMO_EMAIL = "demo@unprompted.local"
+
+
+def demo_no_auth():
+    return os.environ.get("DEMO_NO_AUTH", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def current_user(headers):
     cookie = SimpleCookie(headers.get("Cookie") or "")
-    if COOKIE not in cookie:
-        return None
-    token = hashlib.sha256(cookie[COOKIE].value.encode()).hexdigest()
-    with connect() as db:
-        return db.execute("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = %s AND s.expires_at > now()",
-                          (token,)).fetchone()
+    if COOKIE in cookie:
+        token = hashlib.sha256(cookie[COOKIE].value.encode()).hexdigest()
+        with connect() as db:
+            row = db.execute("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = %s AND s.expires_at > now()",
+                             (token,)).fetchone()
+        if row:
+            return row
+    if demo_no_auth():
+        with connect() as db:
+            return db.execute("SELECT * FROM users WHERE email = %s", (DEMO_EMAIL,)).fetchone()
+    return None
 
 
 def require_user(headers):

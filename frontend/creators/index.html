@@ -1281,8 +1281,6 @@ $('#end-scan').addEventListener('click', () => { const i = $('#handle'); i.scrol
     const scanId = Number(q.get('scanId'));
     history.replaceState({}, '', '/creators/');
     openScan(scanId);
-  } else if (S.user && ['/', '/creators/'].includes(location.pathname) && !location.search && !location.hash && q.get('home') !== '1') {
-    location.replace('/dashboard');
   }
 })();
 </script>

@@ -1039,6 +1039,12 @@ def init_db():
         db.execute(packaging.SCHEMA)
         db.execute(creator.ROLE_MIGRATION)
         db.execute(waitlist.SCHEMA)
+        if creator.demo_no_auth():
+            db.execute(
+                "INSERT INTO users (email, password, plan, role, extra_roles)"
+                " VALUES (%s, %s, 'pro', 'creator', ARRAY['creator', 'brand', 'manager'])"
+                " ON CONFLICT (email) DO NOTHING",
+                (creator.DEMO_EMAIL, "scrypt$00$" + "0" * 128))
 
 
 if __name__ == "__main__":

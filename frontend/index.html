@@ -2654,8 +2654,6 @@
       brandEl.value = pendingBrand;
       history.replaceState({}, '', '/brands/');
       form.requestSubmit();
-    } else if (['/brands', '/brands/'].includes(location.pathname) && !location.search && !location.hash) {
-      location.replace('/dashboard');
     }
   });
 </script>
