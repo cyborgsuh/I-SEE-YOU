@@ -51,6 +51,7 @@
   .side-foot { margin: auto 6px 0; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.5; }
   .side-foot + .side-foot { margin-top: var(--s-2); }
   #brand-account { display: grid; gap: 2px; overflow-wrap: anywhere; }
+  body.demo-noauth #brand-account, body.demo-noauth #landing-account, body.demo-noauth #app-account { display: none; }
   #brand-account a { justify-self: start; margin-top: 4px; }
 
   /* ---------- the search form: the hero on the landing, the sticky top bar on results */
@@ -1242,8 +1243,11 @@
   }
 
   function renderBrandAccount() {
+    const demoNoAuth = Boolean(brandUser && brandUser.email === 'demo@unprompted.local');
+    document.body.classList.toggle('demo-noauth', demoNoAuth);
     for (const target of [$('#brand-account'), $('#landing-account'), $('#app-account')]) {
       target.replaceChildren();
+      if (demoNoAuth) continue;
       if (!brandUser) {
         target.append(h('button', { type: 'button', class: 'u-btn u-btn-sm', onclick: () => openBrandAuth('login') }, 'Sign in'));
         continue;

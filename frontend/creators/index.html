@@ -15,6 +15,7 @@
   .u-bar { overflow: visible; gap: var(--s-3); }
   .u-bar nav { display: flex; align-items: center; gap: var(--s-4); }
   #account { display: flex; align-items: center; gap: var(--s-2); min-width: 0; flex: 0 1 auto; flex-wrap: nowrap; }
+  body.demo-noauth #account, body.demo-noauth .pricing-band { display: none; }
   #account .who { flex: 0 1 clamp(88px, 10vw, 144px); min-width: 0; max-width: 144px; overflow: hidden; font-size: var(--fs-sm); color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
   .cmdk-btn .u-kbd { margin-inline-start: 2px; }
   @media (max-width: 1280px) { #account .who { flex-basis: 112px; max-width: 112px; } }
@@ -731,8 +732,10 @@ function avatar(src, size = 40) {
 // ---- account bar
 function renderAccount() {
   const el = $('#account');
+  document.body.classList.toggle('demo-noauth', Boolean(S.user && S.user.email === 'demo@unprompted.local'));
   $('.u-logo').href = S.user ? '/dashboard' : '/creators/';
   if (!S.user) { el.replaceChildren(h('button', { class: 'u-btn u-btn-sm', type: 'button', id: 'signin', onclick: () => openAuth('login') }, 'Sign in')); return; }
+  if (S.user.email === 'demo@unprompted.local') { el.replaceChildren(); return; }
   const paid = !['free', 'open'].includes(S.user.plan);
   el.replaceChildren(
     U.sideSwitcher(S.user, 'creator'),
