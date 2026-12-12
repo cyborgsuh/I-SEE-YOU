@@ -712,6 +712,7 @@
         <span class="grow"></span>
         <a class="u-bar-link no-narrow u-signed-out-only" href="#b-how">How it works</a>
         <a class="u-bar-link no-narrow u-signed-out-only" href="/digest/sample">Sample report</a>
+        <button class="u-btn u-btn-primary u-btn-sm" type="button" id="dash-open">Dashboard →</button>
         <button class="u-btn u-btn-ghost u-btn-sm no-narrow" type="button" data-open-palette>Commands <kbd class="u-kbd" aria-hidden="true">Ctrl K</kbd></button>
         <span data-u-theme-toggle></span>
         <div id="landing-account"></div>
@@ -827,7 +828,7 @@
                 <span class="recent-h">Pick up where you left off</span>
                 <ul id="recent-list" class="recent-list"></ul>
               </div>
-              <p class="b-fine">Free account: 2 brand searches and 3 creator checks a week. Reopening a saved search is always free.</p>
+              <p class="b-fine">Reopening a saved search is instant and free.</p>
             </div>
           </div>
         </div>
@@ -2662,7 +2663,15 @@
     } });
   U.palette.add({ id: 'sample', label: 'See a sample weekly report', group: 'Search', keywords: 'digest example', run: () => { location.href = '/digest/sample'; } });
   U.palette.add({ id: 'signin', label: 'Sign in or create an account', group: 'Account', keywords: 'login account', run: () => openBrandAuth(brandUser ? 'login' : 'signup') });
-  U.palette.add({ id: 'brand-dashboard', label: 'Dashboard', hint: 'Your shared creator, brand and manager workspace', group: 'Go to', keywords: 'analytics overview creator manager', run: () => { location.href = '/dashboard'; } });
+  function openDashboard() {
+    if (!onLanding()) return;
+    if (savedSearches.length) { openSearch(savedSearches[0].id); return; }
+    U.toast('Run a search — it becomes your dashboard.');
+    $('#brand').focus();
+  }
+  $('#dash-open').addEventListener('click', openDashboard);
+
+  U.palette.add({ id: 'brand-dashboard', label: 'Dashboard', hint: 'Jump back into your latest search', group: 'Go to', keywords: 'analytics overview results saved', run: openDashboard });
 
   // ---------- landing showcase: real receipts from the one search the operator picked (nothing otherwise) ----------
   async function loadShowcase() {
