@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offer for your video · Receipts</title>
+<title>Offer for your video · Unprompted</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/ui/ui.css?v=10">
 <script src="/ui/ui.js?v=8"></script>
@@ -66,10 +66,7 @@
 </head>
 <body class="u-stage">
 <header class="u-bar">
-  <a class="u-logo" href="/creators/"><mark>Receipts</mark><small>by Unprompted</small></a>
-  <nav class="u-aud" aria-label="Who it's for">
-    <a href="/creators/">Creators</a><a href="/brands/">Brands</a><a href="/creators/roster">Managers</a>
-  </nav>
+  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
   <span class="grow"></span>
   <span class="bar-note">Offer for your video</span>
   <span data-u-theme-toggle></span>
@@ -155,7 +152,7 @@
 
   function render(o) {
     const v = o.video, tiktok = v.platform === 'tiktok', ad = tiktok ? 'a TikTok Spark Ad' : 'an Instagram partnership ad';
-    document.title = `${o.brand} offer · Receipts`;
+    document.title = `${o.brand} offer · Unprompted`;
     $('#card').removeAttribute('aria-busy');
     const q = v.quote;
     const at = q && q.start != null ? ` from ${U.clock(q.start)}` : '';
@@ -168,8 +165,7 @@
       h('dt', {}, 'How long'), h('dd', {}, `${o.days} days, then it stops`),
       h('dt', {}, 'You keep'), h('dd', {}, 'Ownership. No edits beyond captions and cropping. Nothing new to post.'),
       h('dt', {}, 'Payment'), h('dd', {}, `${o.brand} pays upfront; you’re paid within 3 days of the ad going live.`));
-    const claim = o.claimed ? null : h('p', { class: 'claim' }, 'Want offers like this sent straight to you? ',
-      h('a', { href: `/creators/licenses?claim=${v.platform}:${encodeURIComponent(v.handle)}` }, 'Claim ', h('bdi', {}, `@${v.handle}`), ' →'));
+    const claim = null;
     const err = h('p', { class: 'u-error', role: 'alert' });
     const head = h('div', { class: 'head' }, h('span', { class: 'u-eyebrow' }, 'Offer for your video'), h('h1', {}, `${o.brand} wants to run your video as an ad`));
     const status = (pill, cls, title, text, ...more) => h('div', { class: 'decision' },

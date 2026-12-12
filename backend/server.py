@@ -994,6 +994,10 @@ def dumps(obj):
     return json.dumps(obj, default=lambda o: o.isoformat() if hasattr(o, "isoformat") else str(o)).encode()
 
 
+# Brands-only: the creator, manager, dashboard, collabs inbox, discover and tour pages send people to search.
+RETIRED_PAGES = re.compile(r"/(?:dashboard|tour|creators|collabs|discover|verify)(?:/.*)?")
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT / "frontend"), **kwargs)
@@ -1051,6 +1055,13 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/healthz":
             self.healthz()
+            return
+        if RETIRED_PAGES.fullmatch(path):
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
             return
         m = re.fullmatch(r"/api/searches/(\d+)", path)
         video = re.fullmatch(r"/api/videos/([^/]+)", path)

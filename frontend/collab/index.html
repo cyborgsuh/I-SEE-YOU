@@ -12,11 +12,8 @@
 </head>
 <body class="u-stage">
 <header class="u-bar">
-  <a class="u-logo" href="/"><mark>Receipts</mark><small>by Unprompted</small></a>
+  <a class="u-logo" href="/">Un<mark>prompted</mark></a>
   <nav class="u-appnav" data-u-appnav aria-label="App" hidden></nav>
-  <nav class="u-aud" aria-label="Who it's for">
-    <a href="/creators/">Creators</a><a href="/brands/">Brands</a><a href="/creators/roster">Managers</a>
-  </nav>
   <span class="grow"></span>
   <span data-u-theme-toggle></span>
   <span class="bar-note">Future collab</span>
@@ -52,9 +49,7 @@
           h('p', { role: 'status' }, C.status(c)),
           C.actions(c, (body) => C.call(api, body), render),
           C.termsList(c)),
-        C.proof(c),
-        h('p', { class: 'u-muted' }, h('a', { href: collabSide ? `/collabs?as=${encodeURIComponent(collabSide)}` : '/collabs' }, 'All your collabs'),
-          ' · signed-in creators and brands see these in one inbox.'));
+        C.proof(c));
     };
     try {
       const c = await C.call(api);
@@ -134,7 +129,7 @@
       });
     } },
       ctx.brandEditable ? C.field('Brand', brand) : null, t.el, err, h('div', { class: 'c-actions' }, submit),
-      h('small', { class: 'u-hint' }, `@${ctx.handle} can accept, counter or decline from a link, no account needed. If they're not on Receipts yet, we pass it on. You'll hear back by email.`));
+      h('small', { class: 'u-hint' }, `@${ctx.handle} can accept, counter or decline from a link, no account needed. If they're not on Unprompted yet, we pass it on. You'll hear back by email.`));
     show(h('div', { class: 'intro' }, h('span', { class: 'u-eyebrow' }, 'Invite to collab'),
         h('h1', {}, `Work with @${ctx.handle} on what's next.`),
         lead),
@@ -161,7 +156,7 @@
   }
 
   function who(user, role = user.role) {
-    $('#who').replaceChildren(U.sideSwitcher(user, role), h('span', { class: 'email' }, user.email));
+    $('#who').replaceChildren();
   }
 
   accountReady = C.call('/api/creators/me').then(({ user }) => {
