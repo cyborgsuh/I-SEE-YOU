@@ -1,0 +1,97 @@
+/* Motion on top of the Signal look (looks*.css): tab wipe, search scan, number roll, podium, receipt print, hero cards.
+   Driven by wow.js. Everything here is off with reduced motion; remove the wow.css / wow.js lines to turn it off. */
+:root { --wow-k: oklch(0.12 0 0); --wow-y: oklch(0.93 0.19 105); --wow-p: oklch(0.72 0.21 350); }
+
+/* ---------- tab wipe: three poster bars cross the screen, the next page uncovers */
+.wow-wipe { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; }
+.wow-wipe i { position: absolute; inset: 0 -2vw; }
+.wow-wipe i:nth-child(1) { background: var(--wow-y); }
+.wow-wipe i:nth-child(2) { background: var(--wow-p); }
+.wow-wipe i:nth-child(3) { background: var(--wow-k); }
+.wow-wipe.is-in i { animation: wow-wipe-in 260ms steps(6) both; }
+.wow-wipe.is-in i:nth-child(2) { animation-delay: 60ms; }
+.wow-wipe.is-in i:nth-child(3) { animation-delay: 120ms; }
+.wow-wipe.is-out i { animation: wow-wipe-out 300ms steps(6) both; animation-delay: 240ms; }
+.wow-wipe.is-out i:nth-child(2) { animation-delay: 170ms; }
+.wow-wipe.is-out i:nth-child(3) { animation-delay: 100ms; }
+@keyframes wow-wipe-in { from { translate: -104% 0; } to { translate: 0 0; } }
+@keyframes wow-wipe-out { from { translate: 0 0; } to { translate: 104% 0; } }
+
+/* ---------- search scan: the videos Oriane returned, stamped with how the brand appears in each */
+.wow-scan { position: fixed; inset: 0; z-index: 9000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(12px, 2.4vh, 28px);
+  padding: clamp(18px, 4vh, 44px) clamp(16px, 4vw, 56px); background: var(--wow-k); color: var(--wow-y); overflow: hidden;
+  animation: wow-scan-in 280ms steps(5) both; }
+.wow-scan.is-out { animation: wow-scan-out 420ms steps(6) both; animation-delay: 260ms; }
+@keyframes wow-scan-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes wow-scan-out { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
+.wow-scan-head { display: grid; gap: 6px; }
+.wow-scan-eyebrow { font: 700 0.75rem/1 var(--mono, monospace); letter-spacing: 0.14em; text-transform: uppercase; }
+.wow-scan-eyebrow::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-inline-end: 0.6em; background: var(--wow-p); animation: wow-blink 500ms steps(2) infinite; }
+@keyframes wow-blink { 50% { opacity: 0; } }
+.wow-scan h2 { margin: 0; font: 800 clamp(2rem, 1rem + 5vw, 5.6rem)/0.9 var(--display, var(--sans, sans-serif)); letter-spacing: -0.05em; text-transform: uppercase; overflow-wrap: anywhere; }
+.wow-scan h2 mark { display: inline-block; padding: 0 0.12em 0.06em; rotate: -2deg; background: var(--wow-p); color: var(--wow-k); box-shadow: 6px 6px 0 var(--wow-y); }
+.wow-scan-wall { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: clamp(8px, 1.2vw, 18px); min-height: 0; }
+.wow-shot { position: relative; margin: 0; width: min(8.6vw, 16.5vh); min-width: 64px; aspect-ratio: 9 / 16; rotate: var(--r, 0deg); border: 3px solid var(--wow-y); background: oklch(0.2 0 0);
+  box-shadow: 5px 5px 0 var(--wow-y); animation: wow-shot-in 240ms steps(4) both; }
+.wow-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wow-shot b { position: absolute; left: -8px; bottom: 10%; padding: 3px 6px; rotate: -6deg; font: 800 0.625rem/1 var(--mono, monospace); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  background: var(--wow-y); color: var(--wow-k); animation: wow-stamp 200ms steps(3) both; animation-delay: 200ms; }
+.wow-shot b.k-spoken, .wow-shot b.k-seen { background: var(--wow-p); }
+.wow-shot b.k-sponsored, .wow-shot b.k-owned, .wow-shot b.k-unverified { background: oklch(0.8 0 0); }
+@keyframes wow-shot-in { from { opacity: 0; scale: 1.6; rotate: calc(var(--r, 0deg) * -3); } }
+@keyframes wow-stamp { from { opacity: 0; scale: 3; } }
+.wow-scan.is-out .wow-shot { animation: wow-shot-out 300ms steps(4) both; animation-delay: calc(var(--n, 0) * 12ms); }
+@keyframes wow-shot-out { to { opacity: 0; scale: 0.2; translate: 0 -40vh; } }
+.wow-scan-foot { display: flex; align-items: baseline; gap: 12px; font: 700 0.8125rem/1 var(--mono, monospace); letter-spacing: 0.1em; text-transform: uppercase; }
+.wow-scan-foot b { font: 800 clamp(2rem, 1rem + 3vw, 4rem)/0.9 var(--display, var(--sans, sans-serif)); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.wow-scan-line { position: absolute; inset-inline: 0; top: 0; height: 4px; background: var(--wow-p); box-shadow: 0 0 0 1px var(--wow-k), 0 6px 0 var(--wow-y); animation: wow-line 1100ms linear infinite; }
+@keyframes wow-line { from { translate: 0 0; } to { translate: 0 100vh; } }
+
+/* ---------- headline: the black highlights and stat cards slam in, one after another (wow.js rolls the numbers) */
+.wow-slam { animation: wow-slam 320ms steps(4) both; animation-delay: calc(var(--i, 0) * 140ms); }
+@keyframes wow-slam { from { opacity: 0; scale: 1.9; rotate: -4deg; } }
+.wow-slam-card { animation: wow-slam-card 360ms steps(4) both; animation-delay: calc(500ms + var(--i, 0) * 110ms); }
+@keyframes wow-slam-card { from { opacity: 0; translate: 0 -70px; rotate: -5deg; scale: 1.15; } }
+
+/* ---------- podium: the top three drop in big, the rest file in under them */
+#rows tr.wow-drop { z-index: 2; transform-origin: 20% 50%; animation: wow-drop 460ms steps(5) both; animation-delay: calc(150ms + var(--i, 0) * 260ms); }
+@keyframes wow-drop { 0% { opacity: 0; translate: 0 -140px; scale: 1.22; rotate: -3deg; } 70% { opacity: 1; translate: 0 0; scale: 1.04; rotate: 1deg; } 100% { scale: 1; rotate: 0deg; } }
+#rows tr.wow-follow { animation: wow-follow 300ms steps(4) both; animation-delay: calc(1000ms + min(var(--i, 0), 14) * 55ms); }
+#rows.wow-wait > tr[data-key] { opacity: 0; }
+@keyframes wow-follow { from { opacity: 0; translate: -60px 0; } }
+.wow-top { position: absolute; z-index: 3; top: -14px; inset-inline-end: 14px; padding: 6px 10px; rotate: 5deg; pointer-events: none;
+  font: 800 0.75rem/1 var(--mono, monospace); letter-spacing: 0.1em; text-transform: uppercase; background: var(--wow-p); color: var(--wow-k); border: 3px solid var(--wow-k); box-shadow: 4px 4px 0 var(--wow-y);
+  animation: wow-stamp 240ms steps(3) both; animation-delay: 650ms; }
+.wow-thud { animation: wow-thud 160ms steps(2) 3; animation-delay: 470ms; }
+@keyframes wow-thud { 50% { translate: 0 5px; } }
+
+/* ---------- receipt: prints out like a till roll, the quote typed as it comes */
+#detail .u-receipt.wow-print { animation: wow-print 520ms steps(9) both; animation-delay: calc(120ms + var(--i, 0) * 200ms); }
+@keyframes wow-print { from { clip-path: inset(0 0 100% 0); translate: 0 -10px; } to { clip-path: inset(0 -20px -20px 0); translate: 0 0; } }
+#detail .u-quote.wow-typing::after { content: ""; display: inline-block; width: 0.5em; height: 1em; margin-inline-start: 2px; vertical-align: text-bottom; background: currentColor; animation: wow-blink 300ms steps(2) infinite; }
+#detail .u-quote mark.wow-hit { animation: wow-slam 300ms steps(3) both; display: inline-block; }
+
+/* ---------- hero cards: lean with the pointer, turn over to the creator's words */
+:root[data-look="5"] .hero-mosaic > div > img:first-child { transform: perspective(900px) translate(calc(var(--wx, 0) * var(--d, 0) * 1px), calc(var(--wy, 0) * var(--d, 0) * 1px)) rotateY(var(--flip, 0deg));
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); backface-visibility: hidden; }
+:root[data-look="5"] .hero-mosaic > div:nth-child(1) > img:first-child { --d: 16; }
+:root[data-look="5"] .hero-mosaic > div:nth-child(2) > img:first-child { --d: -24; }
+:root[data-look="5"] .hero-mosaic > div:nth-child(3) > img:first-child { --d: 34; }
+:root[data-look="5"] .hero-mosaic > div:nth-child(4) > img:first-child { --d: -18; }
+:root[data-look="5"] .hero-mosaic > div:nth-child(5) > img:first-child { --d: 28; }
+:root[data-look="5"] .hero-mosaic > div > img.wow-flip:first-child { --flip: 180deg; animation-play-state: paused; }
+:root[data-look="5"] .lk-stamp { translate: calc(var(--wx, 0) * -14px) calc(var(--wy, 0) * -14px); transition: translate 420ms ease-out; }
+.wow-back { position: absolute; z-index: 2; display: grid; align-content: space-between; gap: 6px; padding: 10px; box-sizing: border-box; overflow: hidden;
+  background: var(--wow-p); color: var(--wow-k); border: 3px solid var(--wow-k); box-shadow: 8px 8px 0 var(--wow-k);
+  transform: perspective(900px) translate(calc(var(--wx, 0) * var(--d, 0) * 1px), calc(var(--wy, 0) * var(--d, 0) * 1px)) rotateY(-180deg);
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2); backface-visibility: hidden; pointer-events: none; }
+.wow-back.is-on { transform: perspective(900px) translate(calc(var(--wx, 0) * var(--d, 0) * 1px), calc(var(--wy, 0) * var(--d, 0) * 1px)) rotateY(0deg); }
+.wow-back b { justify-self: start; padding: 2px 5px; font: 800 0.5625rem/1.1 var(--mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; background: var(--wow-k); color: var(--wow-y); }
+.wow-back q { font: italic 400 clamp(0.8rem, 0.55rem + 0.5vw, 1.05rem)/1.25 var(--voice, var(--serif, serif)); quotes: "“" "”"; overflow: hidden; overflow-wrap: anywhere; }
+.wow-back q mark { padding: 0 2px; background: var(--wow-y); color: var(--wow-k); font-style: normal; font-weight: 700; }
+.wow-back span { font: 700 0.5625rem/1.2 var(--mono, monospace); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.b-hero.wow-hot { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .wow-wipe, .wow-scan { display: none !important; } [class*="wow-"] { animation: none !important; } }
+:root[data-motion="reduce"] .wow-wipe, :root[data-motion="reduce"] .wow-scan { display: none !important; }
+:root[data-motion="reduce"] [class*="wow-"] { animation: none !important; }
